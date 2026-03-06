@@ -1,0 +1,1882 @@
+function zumbi_test_lab_html_unified_v7_1() {
+    ob_start();
+    ?> 
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Roboto:wght@400;700&display=swap');
+
+    :root {
+        --board-aspect: 2.15;
+        --grid-width: 68.5%;
+        --row-height: 30%;
+        --grid-padding-y: 13%;
+        --grid-padding-x: 0%;
+        --grid-gap: 3.9%;
+        --center-gap-y: 0%;
+        --row-gap-y: 1%;
+
+        --opp-deck-y: -15%; --opp-deck-x: 3.5%;
+        --opp-disc-y: -8%; --opp-disc-x: 5.5%;
+        --ply-deck-y: -15%; --ply-deck-x: 3.5%;
+        --ply-disc-y: -8%; --ply-disc-x: 5.5%;
+        --opp-score-y: 38%; --opp-score-x: 7%;
+        --opp-cp-y: 20%; --opp-cp-x: 7%;
+        --ply-score-y: 62%; --ply-score-x: 93%;
+        --ply-cp-y: 79.5%; --ply-cp-x: 93%;
+        --hand-offset-y: -8%;
+    }
+
+    #arena-fullscreen-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000 url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/ZUMBI-Laboratory-Background.webp') center/cover no-repeat; z-index: 999999; display: flex; justify-content: center; align-items: center; }
+
+    #game-wrapper { position: relative; z-index: 10; width: 95vw; max-width: 180vh; aspect-ratio: var(--board-aspect); max-height: calc(95vw / var(--board-aspect)); display: flex; box-shadow: 0 0 50px rgba(0,0,0,1); border: 2px solid #444; border-radius: 12px; box-sizing: border-box; background: #000; font-family: 'Roboto', sans-serif; overflow: hidden; user-select: none; }
+
+    /* --- SIDEBAR --- */
+    #card-preview-panel { width: 25%; flex-shrink: 0; background: #111; border-right: 4px solid #d4af37; padding: 1.5%; color: white; display: flex; flex-direction: column; z-index: 50; }
+    
+    .panel-header-wrap { display: flex; align-items: center; justify-content: flex-start; gap: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 15px; }
+    #quit-icon-btn { color: #ff003c; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; }
+    #quit-icon-btn:hover { color: #fff; transform: scale(1.15); }
+    .panel-header-wrap h3 { color: #00ff00; margin: 0; padding: 0; border: none; font-family: 'Creepster', cursive; font-size: clamp(18px, 2vw, 28px); }
+
+    #preview-card-frame { width: 100%; aspect-ratio: 2.5 / 3.5; flex-shrink: 0; border: 4px solid #444; border-radius: 12px; position: relative; overflow: hidden; margin-bottom: 12px; background: #000 url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Card-Back-Cover.webp') center/cover no-repeat; box-shadow: 0 5px 15px rgba(0,0,0,0.8); cursor: crosshair; }
+    #preview-image { width: 100%; height: 100%; background-size: cover; background-repeat: no-repeat; background-position: top center; transition: filter 0.2s; }
+    
+    #preview-card-frame:hover { cursor: none; } 
+    #magnifier-glass { position: absolute; border: 3px solid #d4af37; border-radius: 50%; width: 150px; height: 150px; display: none; z-index: 999; pointer-events: none; box-shadow: 0 0 15px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5); background-repeat: no-repeat; background-color: #000; }
+
+    #preview-hover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(3px); opacity: 0; transition: opacity 0.2s ease-in-out; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 15px; box-sizing: border-box; pointer-events: none; z-index: 10; }
+    #preview-card-frame:hover #preview-hover-overlay { opacity: 1; }
+    #preview-card-frame:hover #preview-image { filter: brightness(0.5); }
+    
+    #ov-name { color: #fff; font-family: 'Impact', sans-serif; font-size: clamp(16px, 2vw, 24px); letter-spacing: 1px; margin: 0 0 5px 0; text-shadow: 2px 2px 0 #000; line-height: 1.1; }
+    #ov-role { font-family: 'Impact', sans-serif; font-size: clamp(12px, 1.2vw, 16px); margin: 0 0 15px 0; letter-spacing: 2px; text-transform: uppercase; }
+    #ov-trait { color: #f1c40f; font-family: 'Roboto', sans-serif; font-weight: bold; font-size: clamp(11px, 1.1vw, 14px); margin: 0 0 5px 0; }
+    #ov-desc { color: #eee; font-family: 'Roboto', sans-serif; font-size: clamp(10px, 1vw, 13px); line-height: 1.4; }
+
+    #sidebar-hp-container { width: 100%; height: 18px; background: #222; border-radius: 4px; margin-bottom: 12px; border: 2px solid #444; overflow: hidden; display: none; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); flex-shrink: 0; position: relative; }
+    #sidebar-hp-fill { height: 100%; width: 0%; transition: width 0.3s ease, background 0.3s ease; border-radius: 2px; }
+    #sidebar-hp-text { position: absolute; width: 100%; text-align: center; color: white; font-family: 'Impact', sans-serif; font-size: 13px; line-height: 18px; top: 0; left: 0; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; letter-spacing: 1px;}
+
+    #preview-text-box { background: #1a1a1a; color: #fff; padding: 12px; border-radius: 8px; flex: 1; font-size: clamp(10px, 1.1vw, 12px); line-height: 1.4; overflow-y: auto; border: 2px solid #333; font-family: 'Roboto', sans-serif;}
+
+    .sb-glow-Standard { border-color: #39ff14 !important; box-shadow: 0 5px 20px rgba(57,255,20,0.5), inset 0 0 15px rgba(57,255,20,0.5) !important; }
+    .sb-glow-Common { border-color: #00a8ff !important; box-shadow: 0 5px 20px rgba(0,168,255,0.5), inset 0 0 15px rgba(0,168,255,0.5) !important; }
+    .sb-glow-Epic { border-color: #f1c40f !important; box-shadow: 0 5px 20px rgba(241,196,15,0.5), inset 0 0 15px rgba(241,196,15,0.5) !important; }
+    .sb-glow-Legendary { border-color: #9c88ff !important; box-shadow: 0 5px 20px rgba(156,136,255,0.5), inset 0 0 15px rgba(156,136,255,0.5) !important; }
+    .sb-glow-Mythical { border-color: #ff00bc !important; box-shadow: 0 5px 20px rgba(255,0,188,0.6), inset 0 0 20px rgba(241,196,15,0.5) !important; animation: sbMythicPulse 2s infinite alternate; }
+    @keyframes sbMythicPulse { 0% { box-shadow: 0 5px 20px rgba(255,0,188,0.6), inset 0 0 10px rgba(241,196,15,0.5); } 100% { box-shadow: 0 5px 30px rgba(241,196,15,0.8), inset 0 0 20px rgba(255,0,188,0.8); border-color: #f1c40f !important; } }
+
+    /* --- BOARD CONTAINER --- */
+    #game-container { width: 75%; height: 100%; flex-shrink: 0; background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/ZUMBI-BOARD-EMPTY-Style-5-scaled.webp'); background-size: cover; background-position: center; background-repeat: no-repeat; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+    
+    .stats-box { position: absolute; text-align: center; font-family: 'Roboto', sans-serif; font-weight: 900; z-index: 20; transform: translate(-50%, -50%); pointer-events: none; }
+    .stats-box .score-val { font-size: clamp(24px, 4vw, 48px); line-height: 1; color: #000 !important; -webkit-text-stroke: 2px #fff; text-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+    #opp-score-wrap { top: var(--opp-score-y); left: var(--opp-score-x); }  
+    #opp-cp-wrap    { top: var(--opp-cp-y); left: var(--opp-cp-x); pointer-events: auto; } 
+    #ply-score-wrap { top: var(--ply-score-y); left: var(--ply-score-x); } 
+    #ply-cp-wrap    { top: var(--ply-cp-y); left: var(--ply-cp-x); }
+
+    .pile-wrap { position: absolute; z-index: 5; pointer-events: auto; }
+    .ply-deck-pos { bottom: var(--ply-deck-y); right: var(--ply-deck-x); } .ply-deck-pos .deck-pile { width: 7vw; height: 10vw; box-shadow: 0 0 20px rgba(0,0,0,0.9); }
+    .opp-deck-pos { top: var(--opp-deck-y); left: var(--opp-deck-x); transform: rotate(180deg); } .opp-deck-pos .deck-pile { width: 7vw; height: 10vw; box-shadow: 0 0 20px rgba(0,0,0,0.9); }
+    .ply-discard-pos { bottom: var(--ply-disc-y); left: var(--ply-disc-x); } .ply-discard-pos .discard-pile { width: 5vw; height: 7.5vw; }
+    .opp-discard-pos { top: var(--opp-disc-y); right: var(--opp-disc-x); transform: rotate(180deg); } .opp-discard-pos .discard-pile { width: 5vw; height: 7.5vw; }
+    .deck-pile { background: #222 url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Card-Back-Cover.webp') top center / cover; border: 2px solid #555; border-radius: 8px; cursor: pointer; transition: transform 0.2s; }
+    .deck-pile:hover { transform: translateY(-20px) scale(1.05); border-color: #d4af37; box-shadow: 0 0 25px #00ff00; }
+    .discard-pile { background: transparent; border: 2px dashed rgba(255,255,255,0.4); background-size: top center / cover; border-radius: 6px; }
+
+    .deck-count-bubble { position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-family: 'Roboto', sans-serif; font-weight: 900; font-size: 15px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.8); z-index: 20; pointer-events: none; }
+    #player-deck-counter { background: radial-gradient(circle, #00a8ff, #005f99); }
+    #opp-deck-counter { background: radial-gradient(circle, #ff003c, #990024); }
+
+    /* --- HANDS --- */
+    #player-hand-container { position: absolute; bottom: var(--hand-offset-y); left: 50%; transform: translateX(-50%); width: 70%; z-index: 50; }
+    #player-hand { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: 100%; }
+    .hand-card { width: 6.5vw; height: 9.1vw; margin-right: -3vw; transition: all 0.2s ease-out; box-shadow: -2px 0 10px rgba(0,0,0,0.9); border: 2px solid #555; border-radius: 8px; position: relative; cursor: pointer; background-size: cover; background-position: top center !important; }
+    .hand-card:last-child { margin-right: 0; }
+    .hand-card:hover { transform: translateY(-4vw); z-index: 1000 !important; margin-right: 1vw; box-shadow: 0 0 25px #00ff00; border-color: #00ff00; }
+    .hand-card.card-selected { border: 3px solid #ff1493 !important; box-shadow: 0 0 30px #ff1493 !important; z-index: 1000 !important; transform: translateY(-4vw) !important; margin-right: 1vw !important; }
+    
+    .card-cost-badge { position: absolute; top: -8px; left: -8px; width: 24px; height: 24px; background: radial-gradient(circle, #00a8ff, #005f99); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; font-weight: bold; border: 2px solid white; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+    .card-hp-badge { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; background: radial-gradient(circle, #ff003c, #990024); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; font-weight: bold; border: 2px solid white; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+
+    #opponent-hand-container { position: absolute; top: var(--hand-offset-y); left: 50%; transform: translateX(-50%); width: 70%; z-index: 50; pointer-events: none; }
+    #opponent-hand { display: flex; justify-content: center; align-items: flex-start; width: 100%; height: 100%; }
+    .opponent-hand-card { width: 6.5vw; height: 9.1vw; margin-right: -3vw; box-shadow: -2px 0 10px rgba(0,0,0,0.9); border: 2px solid #555; border-radius: 8px; position: relative; background: #222 url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Card-Back-Cover.webp') center / cover; transform: rotate(180deg); transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; }
+    .opponent-hand-card:last-child { margin-right: 0; }
+    .ai-highlight-pick { border-color: #ff003c !important; box-shadow: 0 0 30px #ff003c !important; transform: translateY(20px) rotate(180deg) scale(1.1) !important; z-index: 150 !important; }
+
+    /* --- CENTER GRID --- */
+    #play-area { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: var(--grid-width); display: flex; flex-direction: column; justify-content: center; padding: var(--grid-padding-y) var(--grid-padding-x); z-index: 15;}
+    
+    @keyframes alertPop { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 15% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(0.9); } }
+    #in-game-alert { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.95); border: 2px solid #ff003c; color: white; padding: 15px 30px; border-radius: 8px; font-family: 'Impact', sans-serif; letter-spacing: 1px; z-index: 500; display: none; text-shadow: 2px 2px 0 #000; box-shadow: 0 0 20px #ff003c; pointer-events: none; text-align: center; }
+
+    #center-ui-bar { display: flex; justify-content: space-between; align-items: center; padding: 0 3%; color: white; z-index: 20; height: 10%; min-height: 50px; pointer-events: auto; margin: var(--center-gap-y) 0; }
+    
+    .field-zone { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; background: transparent; height: var(--row-height); }
+    #zone-opp-defense { margin-top: var(--row-gap-y); }
+    #zone-attack { margin-top: var(--row-gap-y); }
+
+    .field-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--grid-gap); width: 100%; height: 100%; align-items: center; justify-items: center; pointer-events: none; }
+    .grid-slot { width: 100%; height: 100%; max-width: 100%; aspect-ratio: 2.5 / 3.5; position: relative; pointer-events: auto; display: flex; justify-content: center; align-items: center; }
+    
+    .empty-slot { width: 100%; height: 100%; border-radius: 8px; transition: all 0.2s; }
+    .highlight-slot { border: 2px dashed #00ff00; background: rgba(0,255,0,0.15); cursor: pointer; }
+    .highlight-slot:hover { background: rgba(0,255,0,0.3); transform: scale(1.05); }
+
+    .targetable { border: 3px solid #ff003c !important; box-shadow: 0 0 20px #ff003c !important; cursor: crosshair !important; animation: targetPulse 1.5s infinite; z-index: 50; }
+    @keyframes targetPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+    #eliminate-btn, #end-turn-btn { background: #e91e63; border: 2px solid white; color: white; font-weight: bold; font-size: clamp(12px, 1vw, 16px); cursor: pointer; font-family: 'Creepster', cursive; letter-spacing: 1px; padding: 6px 20px; border-radius: 20px; box-shadow: 0 4px 10px rgba(233, 30, 99, 0.5); transition: transform 0.2s; }
+    #eliminate-btn:hover, #end-turn-btn:hover { transform: scale(1.05); background: white; color: #e91e63; }
+    
+    #quick-restart-btn { background: transparent; color: #f1c40f; border: 2px solid #f1c40f; font-size: 16px; font-family: 'Impact', sans-serif; padding: 0 15px; border-radius: 4px; cursor: pointer; transition: 0.2s; text-transform: uppercase; margin-right: 10px; }
+    #quick-restart-btn:hover { background: #f1c40f; color: #000; box-shadow: 0 0 10px #f1c40f; transform: scale(1.05); }
+
+    #round-display { font-size: clamp(16px, 1.5vw, 24px); color: #fff; font-family: 'Creepster', cursive; letter-spacing: 2px; text-shadow: 2px 2px 0px #000; pointer-events: none;}
+
+    /* 🔥 SPLASH LAYOUT 🔥 */
+    #dice-overlay, #game-over-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 200; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: 'Creepster', cursive; text-align: center; }
+    #roll-btn { background: #39ff14; color: #000; border: none; padding: 15px 50px; font-size: 28px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: transform 0.2s; font-family: 'Creepster', cursive; letter-spacing: 2px; animation: beginPulse 1.5s infinite alternate; margin-top: 20px; }
+    #roll-btn:hover { transform: scale(1.1); }
+    @keyframes beginPulse { 0% { box-shadow: 0 0 10px rgba(57,255,20,0.4); } 100% { box-shadow: 0 0 40px rgba(57,255,20,1); } }
+    #game-over-screen h1 { font-size: clamp(48px, 6vw, 80px); color: #fff; margin-bottom: 20px; font-family: 'Impact', sans-serif; letter-spacing: 2px; text-shadow: 2px 2px 0 #000; }
+
+    /* DYNAMIC HEALTH BAR COLORS */
+    .hp-bar-container { position: absolute; bottom: -8px; left: 5%; width: 90%; height: 8px; background: #222; border-radius: 4px; border: 1px solid #000; overflow: hidden; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.9); pointer-events: none; }
+    .hp-bar-fill { height: 100%; transition: width 0.3s ease, background-color 0.3s ease; border-radius: 3px; }
+    .hp-red { background-color: #ff003c !important; }
+    .hp-pulse { animation: hpPulse 0.5s infinite alternate; }
+    @keyframes hpPulse { 0% { filter: brightness(1); } 100% { filter: brightness(1.5); box-shadow: 0 0 10px #ff003c; } }
+    .hp-orange { background-color: #ff9f43 !important; }
+    .hp-yellowgreen { background-color: #9ae022 !important; }
+    .hp-green { background-color: #39ff14 !important; }
+    .hp-blue { background-color: #00a8ff !important; }
+    .hp-purple { background-color: #9c88ff !important; }
+    .hp-glowing-purple { background-color: #9c88ff !important; animation: purplePulse 1s infinite alternate; }
+    @keyframes purplePulse { 0% { box-shadow: 0 0 10px #9c88ff, inset 0 0 5px #fff; filter: brightness(1); } 100% { box-shadow: 0 0 25px #ff00bc, inset 0 0 10px #fff; filter: brightness(1.5); } }
+
+    /* --- VFX --- */
+    .card-slot { width: 100%; height: 100%; border-radius: 8px; background-size: cover; background-position: top center !important; position: relative; cursor: pointer; border: 1px solid #555; background-color: #222; transition: transform 0.2s ease, filter 0.3s ease; }
+    .card-slot:hover { transform: translateY(-10px) scale(1.1); z-index: 100; box-shadow: 0 5px 15px rgba(0,0,0,0.9); }
+    .card-slot::after { content: ''; position: absolute; z-index: 5; top: -2px; left: -2px; right: -2px; bottom: -2px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+
+    .holo-foil-mythic::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; pointer-events: none; z-index: 10; background-size: 300% 300%; background-repeat: no-repeat; animation: holoFlow 4.5s infinite ease-in-out; }
+    .holo-foil-mythic::before { background-image: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.4) 30%, rgba(255, 255, 255, 0.8) 40%, rgba(255, 255, 255, 0.4) 50%, transparent 60%); mix-blend-mode: color-dodge; opacity: 0.7; }
+    @keyframes holoFlow { 0% { background-position: 200% 0; } 30% { background-position: -200% 0; } 100% { background-position: -200% 0; } }
+
+    /* 🔥 COMBAT JUICE ANIMATIONS 🔥 */
+    .anim-prepare-attack { animation: prepareAttack 0.3s ease-in-out forwards !important; z-index: 200 !important; }
+    @keyframes prepareAttack { 0% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.05) rotate(-2deg); box-shadow: 0 0 20px #ff003c; border-color: #ff003c; filter: brightness(1.2); } 100% { transform: scale(1.1) rotate(2deg); box-shadow: 0 0 30px #ff003c; border-color: #ff003c; filter: brightness(1.5); } }
+
+    .anim-lunge { animation: lungeUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards !important; z-index: 200 !important; }
+    @keyframes lungeUp { 0% { transform: translateY(0) scale(1.1); box-shadow: 0 0 30px #ff003c; } 50% { transform: translateY(-40px) scale(1.15); box-shadow: 0 0 40px #ff081f; border-color: #ff003c; } 100% { transform: translateY(-10px) scale(1.1); box-shadow: 0 0 20px #ff003c; } }
+
+    .anim-take-hit { animation: takeHit 0.4s ease-out forwards !important; }
+    @keyframes takeHit { 0% { transform: translateY(0); filter: brightness(1); } 20% { transform: translateY(10px) rotate(-3deg); filter: brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(5); box-shadow: inset 0 0 20px #ff003c; border-color: #ff003c; } 40% { transform: translateY(-5px) rotate(2deg); } 60% { transform: translateY(2px) rotate(-1deg); } 100% { transform: translateY(0); filter: brightness(1); } }
+
+    .anim-block-hit { animation: blockHit 0.4s ease-out forwards !important; }
+    @keyframes blockHit { 0% { transform: scale(1); filter: brightness(1); } 20% { transform: scale(1.05); filter: brightness(1.5); box-shadow: 0 0 30px #00a8ff, inset 0 0 20px #00a8ff; border-color: #00a8ff; } 100% { transform: scale(1); filter: brightness(1); box-shadow: none; border-color: #555; } }
+
+    .anim-damage { animation: zumbi-damage-shake 0.3s !important; border-color: #ff003c !important; }
+    @keyframes zumbi-damage-shake { 0%, 100% { transform: translate(0, 0); box-shadow: 0 0 15px #ff003c; } 20% { transform: translate(-3px, 0px) rotate(-1deg); } 40% { transform: translate(1px, -2px) rotate(1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } }
+    
+    .anim-meltdown { animation: meltdown-death 1.2s forwards !important; z-index: 100 !important; border: none !important; transition: none !important; }
+    @keyframes meltdown-death { 0% { filter: brightness(1); transform: scale(1.15) translateY(-20px); opacity: 1; } 20% { filter: brightness(3); transform: scale(1.2) translateY(-20px) rotate(5deg); box-shadow: 0 0 40px #ff003c; } 40% { filter: brightness(1); transform: scale(1.2) translateY(-20px) rotate(-5deg); box-shadow: 0 0 40px #ff003c; } 60% { filter: brightness(5); transform: scale(1.35) translateY(-20px) rotate(0deg); box-shadow: 0 0 80px #fff, 0 0 40px #fff inset; } 100% { filter: brightness(10); transform: scale(0) translateY(-20px); opacity: 0; } }
+
+    /* FLOATING TEXT STYLES */
+    .floating-combat-text { font-family: 'Creepster', cursive; font-size: 48px; font-weight: bold; pointer-events: none; z-index: 999999; animation: fctFloat 1.2s ease-out forwards; text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 0 15px rgba(0,0,0,0.8); }
+    .fct-damage { color: #ff003c; } 
+    .fct-heal { color: #39ff14; font-size: 40px; animation: fctFloatSlow 1.5s ease-out forwards; } 
+    .fct-armor { color: #00a8ff; font-size: 32px; font-family: 'Impact', sans-serif; letter-spacing: 1px; animation: fctFloatSlow 1.2s ease-out forwards; }
+    .fct-zero { color: #cccccc; } .fct-cp { color: #00ffff; } 
+    
+    @keyframes fctFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 20% { transform: translate(-50%, -70%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
+    @keyframes fctFloatSlow { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); } 20% { transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -100%) scale(1); } }
+
+    /* IMPACT VFX */
+    .fx-impact-container { position: absolute; left: 50%; top: 50%; width: 120%; height: 120%; transform: translate(-50%, -50%); z-index: 150; pointer-events: none; display: flex; justify-content: center; align-items: center; }
+    .fx-scratch { position: absolute; width: 100%; height: 100%; background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Damage-Icon.webp'); background-size: contain; background-repeat: no-repeat; background-position: center; animation: iconPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .fx-heal { position: absolute; width: 80%; height: 80%; background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Healing-Icon.webp'); background-size: contain; background-repeat: no-repeat; background-position: center; animation: iconPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .fx-plus-particle { position: absolute; color: #39ff14; font-family: 'Impact', sans-serif; font-size: 32px; font-weight: bold; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; animation: floatUpFade 1s ease-out forwards; }
+
+    @keyframes iconPop { 0% { opacity: 0; transform: scale(0.2) rotate(-15deg); } 40% { opacity: 1; transform: scale(1.2) rotate(5deg); } 80% { opacity: 1; transform: scale(1) rotate(0deg); } 100% { opacity: 0; transform: scale(1.1) translateY(-10px); } }
+    @keyframes floatUpFade { 0% { opacity: 1; transform: translateY(0) scale(0.5); } 100% { opacity: 0; transform: translateY(-50px) scale(1.2); } }
+
+    #board-flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 150; pointer-events: none; opacity: 0; mix-blend-mode: overlay; }
+    .anim-spell-flash { animation: spellFlash 0.7s ease-out forwards; }
+    @keyframes spellFlash { 0% { opacity: 0; } 10% { opacity: 0.8; } 100% { opacity: 0; } }
+    .fx-acid { position: absolute; left: 50%; top: 50%; width: 90%; height: 90%; transform: translate(-50%, -50%); background: radial-gradient(circle, #39ff14 10%, rgba(57,255,20,0.5) 40%, transparent 70%); border-radius: 50%; z-index: 60; pointer-events: none; animation: acidAnim 0.4s ease-out forwards; mix-blend-mode: screen; }
+    @keyframes acidAnim { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -10px) scale(1.4); filter: blur(4px); } }
+    .siphon-particle { position: fixed; width: 16px; height: 16px; border-radius: 50%; z-index: 9999; pointer-events: none; transition: transform 0.6s cubic-bezier(0.5, 0, 0.5, 1), opacity 0.6s ease-in; opacity: 1; box-shadow: 0 0 15px currentColor, 0 0 5px white inset; }
+    .card-perk-badge { position: absolute; top: -8px; left: -8px; width: 30px; height: 30px; background-size: cover; background-repeat: no-repeat; background-position: center; background-color: #222; border: 2px solid #ff9f43; border-radius: 50%; z-index: 40; box-shadow: 0 4px 8px rgba(0,0,0,0.9); pointer-events: none; }
+    .spell-cast-shake { animation: screenShake 0.4s both; }
+    @keyframes screenShake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
+
+    /* 🔥 ARMOR ICONS 🔥 */
+    .icon-slime-armor { 
+        position: absolute; top: 50%; left: 50%; 
+        transform: translate(-50%, -50%); 
+        width: 45px; height: 45px; 
+        background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Slime-Armor-Icon.webp'); 
+        background-size: contain; background-repeat: no-repeat; background-position: center;
+        z-index: 5; pointer-events: none;
+        filter: drop-shadow(0 0 5px rgba(57,255,20,0.8)); 
+    }
+    
+    .icon-armor-stack { 
+        position: absolute; top: 50%; left: 50%; 
+        transform: translate(-50%, -50%); 
+        width: 35px; height: 35px; 
+        background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Armor-Icon.webp'); 
+        background-size: contain; background-repeat: no-repeat; background-position: center;
+        z-index: 6; pointer-events: none;
+        display: flex; justify-content: center; align-items: center;
+        filter: drop-shadow(0 0 5px rgba(0,168,255,0.8));
+    }
+    .stack-text {
+        color: white; font-weight: bold; font-family: 'Impact', sans-serif;
+        font-size: 14px; -webkit-text-stroke: 1px black; margin-top: 2px;
+    }
+
+    /* 🔥 NEW: ATTACK BUFF ICONS 🔥 */
+    .icon-attack-buff {
+        position: absolute; top: 50%; left: 80%; 
+        transform: translate(-50%, -50%); 
+        width: 30px; height: 30px; 
+        background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Attack-Buff-Normal.webp'); 
+        background-size: contain; background-repeat: no-repeat; background-position: center;
+        z-index: 5; pointer-events: none;
+        display: flex; justify-content: center; align-items: center;
+        filter: drop-shadow(0 0 5px rgba(255,100,0,0.8));
+    }
+    .icon-gutter-attack-buff { 
+        position: absolute; top: 50%; left: 80%; 
+        transform: translate(-50%, -50%); 
+        width: 30px; height: 30px; 
+        background-image: url('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Gutter-Attack-Buff-Normal.webp'); 
+        background-size: contain; background-repeat: no-repeat; background-position: center;
+        z-index: 5; pointer-events: none;
+        display: flex; justify-content: center; align-items: center;
+        filter: drop-shadow(0 0 5px rgba(255,0,60,0.8));
+    }
+
+    @media (pointer: coarse) { #magnifier-glass { display: none !important; } }
+    </style>
+
+    <div id="zumbi-test-arena" style="display:none;"></div>
+    
+    <div id="arena-fullscreen-overlay">
+        <div id="game-wrapper">
+            
+            <div id="card-preview-panel">
+                <div class="panel-header-wrap">
+                    <div id="quit-icon-btn" title="Back to Training Ground">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    </div>
+                    <h3>CARD INFO</h3>
+                </div>
+
+                <div id="preview-card-frame">
+                    <div id="preview-image"></div>
+                    <div id="magnifier-glass"></div>
+                    <div id="preview-hover-overlay">
+                        <h3 id="ov-name">CARD NAME</h3>
+                        <p id="ov-role">ROLE</p>
+                        <p id="ov-trait">TRAIT</p>
+                        <div id="ov-desc">DESC</div>
+                    </div>
+                </div>
+
+                <div id="sidebar-hp-container">
+                    <div id="sidebar-hp-fill"></div>
+                    <div id="sidebar-hp-text">10 / 10</div>
+                </div>
+
+                <div id="preview-text-box">Card not in play. No active status.</div>
+            </div>
+
+            <div id="game-container">
+              <div id="opp-discard-wrap" class="pile-wrap opp-discard-pos"><div id="opp-discard" class="discard-pile" title="Opponent Discard"></div></div>
+              <div id="opp-deck-wrap" class="pile-wrap opp-deck-pos"><div id="opp-deck" class="card-back deck-pile" title="Opponent Deck"></div></div>
+              <div id="ply-discard-wrap" class="pile-wrap ply-discard-pos"><div id="player-discard" class="discard-pile" title="Your Discard"></div></div>
+              <div id="ply-deck-wrap" class="pile-wrap ply-deck-pos"><div id="player-deck" class="card-back deck-pile" title="Your Deck" style="transition: transform 0.2s; cursor: pointer;"></div></div>
+              <div id="opponent-hand-container"><div id="opponent-hand"></div></div>
+              <div id="player-hand-container"><div id="player-hand"></div></div>
+
+              <div id="opp-score-wrap" class="stats-box box-green"><span id="opp-score" class="score-val">0</span></div>
+              <div id="opp-cp-wrap" class="stats-box box-blue"><span id="opp-cp-display" class="score-val">-</span></div>
+              
+              <div id="ply-score-wrap" class="stats-box box-green"><span id="player-score" class="score-val">0</span></div>
+              <div id="ply-cp-wrap" class="stats-box box-blue"><span id="cp-display" class="score-val">-</span></div>
+
+              <div id="play-area">
+                  <div id="in-game-alert">
+                      <h3 style="margin:0 0 5px 0; color:#ff003c; font-size:24px;">SYSTEM ALERT</h3>
+                      <p id="in-game-alert-text" style="margin:0; font-family:'Roboto', sans-serif; font-size:16px; font-weight:bold;"></p>
+                  </div>
+
+                  <div class="field-zone opponent-zone" id="zone-opp-attack"><div class="field-row" id="opp-attack-row"></div></div>
+                  <div class="field-zone opponent-zone" id="zone-opp-defense"><div class="field-row" id="opp-defense-row"></div></div>
+
+                  <div id="center-ui-bar">
+                      <button id="eliminate-btn">DISCARD</button>
+                      <div id="round-display">ROUND 1</div>
+                      <div style="display: flex; align-items: stretch; gap: 10px;">
+                          <button id="quick-restart-btn">↻ RESTART</button>
+                          <button id="end-turn-btn">END TURN</button>
+                      </div>
+                  </div>
+
+                  <div class="field-zone player-zone" id="zone-defense"><div class="field-row" id="player-defense-row"></div></div>
+                  <div class="field-zone player-zone" id="zone-attack"><div class="field-row" id="player-attack-row"></div></div>
+              </div>
+
+              <div id="dice-overlay">
+                  <h1 style="color: #00ff00; text-shadow: 0 0 20px rgba(0,255,0,0.5); font-size: clamp(32px, 5vw, 64px); font-family: 'Impact', sans-serif; letter-spacing: 2px; margin-bottom: 10px;">SCENARIO LOADED</h1>
+                  <p style="color: #aaa; font-family: 'Roboto', sans-serif; font-size: 18px; margin-bottom: 40px;">Training Ground configuration retrieved successfully.</p>
+                  <button id="roll-btn">BEGIN TEST</button>
+              </div>
+              
+              <div id="game-over-screen" style="display:none;">
+                  <h1 id="game-result-title">GAME OVER</h1><p id="game-result-msg">Calculating...</p>
+                  <button id="restart-btn" style="background: #333; color: #fff; border: 2px solid #777; padding: 15px 30px; font-size: 24px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; font-family: 'Impact', sans-serif; letter-spacing: 2px; margin-top: 20px;">PLAY AGAIN</button>
+              </div>
+            </div>
+        </div>
+    </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        if (!document.getElementById('zumbi-test-arena')) return; 
+        console.log("Zumbi TCG Engine - LAB ARENA ACTIVE (v7.5 - Buff Icons & SFX Patch)");
+
+        let checkCount = 0;
+        let dbLoader = setInterval(() => {
+            checkCount++;
+            if (typeof window.ZumbiCardDatabase !== 'undefined' && window.ZumbiCardDatabase.length > 0) {
+                clearInterval(dbLoader);
+                runLabArenaApp();
+            } else if (checkCount > 100) { 
+                clearInterval(dbLoader);
+                showCustomAlert("CRITICAL: Zumbi Master Database failed to load!");
+                window.ZumbiCardDatabase = []; 
+                runLabArenaApp();
+            }
+        }, 50);
+
+        function runLabArenaApp() {
+
+            let gameState = { started: false, round: 1, maxRounds: 10, currentCP: '-', aiCP: '-', bonusCP: 0, playerDrawPile: [], oppDrawPile: [1,1,1,2,2,3,4,4,5,6], playerHand: [], oppHand: [], playerDefense: Array(7).fill(null), playerAttack: Array(7).fill(null), oppDefense: Array(7).fill(null), oppAttack: Array(7).fill(null), playerScore: 0, opponentScore: 0, selectedCardIndex: -1, targetingMode: false, targetType: null, pendingAttackerUID: null, pendingDamage: 0, isProcessing: false, eliminateMode: false, eliminatedThisRound: false, aiMode: 'attack', lockedPreview: null };
+
+            function getHpClass(hp, base) {
+                let ratio = (hp / base) * 100;
+                if (ratio <= 25) return "hp-red hp-pulse";
+                if (ratio <= 50) return "hp-orange";
+                if (ratio <= 75) return "hp-yellowgreen";
+                if (ratio <= 100) return "hp-green";
+                if (ratio <= 200) return "hp-blue";
+                if (ratio <= 275) return "hp-purple";
+                return "hp-glowing-purple";
+            }
+
+            function formatCP(val) {
+                if (val === undefined || val === null || val === '' || String(val).toLowerCase() === 'undefined' || val === '-') return '-';
+                return isNaN(parseInt(val)) ? '-' : parseInt(val);
+            }
+
+            // 1K SCORE FORMATTING
+            function formatScore(val) {
+                if (val >= 1000) {
+                    return (val / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+                }
+                return val;
+            }
+
+            const ZumbiAudio = {
+                sfxStart: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Game-start-card-shuffling-FX.mp3'),
+                sfxKill: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Card-Kill-Sound-FX.mp3'),
+                sfxAtkLight: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Light-Attack-Sound-FX.mp3'),
+                sfxAtkMed: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-medium-attack-sound-fx.mp3'),
+                sfxAtkHeavy: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-heavy-attack-sound-FX.mp3'),
+                sfxHeal: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Healing-sound-FX.mp3'),
+                sfxArmorNormal: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Armor-Sound-FX.mp3'),
+                sfxArmorSlime: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Slime-Armor-Sound-FX.mp3'),
+                
+                // 🔥 NEW: ATTACK BUFF AUDIO
+                sfxAtkBuffNormal: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Attack-Buff.mp3'),
+                sfxAtkBuffGutter: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Gutter-Attack-Buff-Sound-FX.mp3'),
+
+                sfxPlayUndead: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Placing-card-in-Arena-Sound-FX.mp3'),
+                sfxPlayItem: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Equipping-Item-Card-Sound-FX.mp3'),
+                sfxPlaySpell: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Casting-Spell-Card-Sound-FX.mp3'),
+                sfxAlert: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Item-Card-Sound-FX.mp3'),
+                sfxBtn: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/03/Zumbi-TCG-Button-Click.mp3'),
+                bgmMain: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Labtest-Background-Music.mp3'),
+                gameEnd: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Game-end-screen-Sound-FX.mp3'),
+                win: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Victory-Sound-FX.mp3'),
+                lose: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Defeat-Sound-FX.mp3'),
+                draw: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Draw-Sound-FX.mp3'),
+                bgmIntense: new Audio('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Intense-Background-Music.mp3'),
+                
+                playSFX: function(a) { if(a) { a.currentTime = 0; a.play().catch(e=>{}); } },
+                playFromUrl: function(url) { if(!url) return; let a = new Audio(url); a.volume = 0.8; a.play().catch(e=>{}); },
+                startBGM: function() { this.bgmMain.loop = true; this.bgmMain.volume = 0.25; this.bgmMain.play().catch(err => console.log(err)); }
+            };
+
+            // BUTTON HOOKS
+            document.getElementById('quit-icon-btn').onclick = () => { 
+                try { ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); } catch(e){}
+                setTimeout(() => window.location.href = '/zumbi-lab-builder/', 200); 
+            };
+            document.getElementById('quick-restart-btn').onclick = () => { 
+                try { ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); } catch(e){}
+                sessionStorage.setItem('zumbi_quick_restart', 'true');
+                setTimeout(() => location.reload(), 200); 
+            };
+            document.getElementById('restart-btn').onclick = () => {
+                try { ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); } catch(e){}
+                sessionStorage.setItem('zumbi_quick_restart', 'true');
+                setTimeout(() => location.reload(), 200); 
+            };
+            document.getElementById('roll-btn').onclick = () => {
+                try { ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); } catch(e){}
+                startGame();
+            };
+
+            let alertTimeout;
+            function showCustomAlert(msg) {
+                const box = document.getElementById('in-game-alert');
+                document.getElementById('in-game-alert-text').innerText = msg;
+                box.style.display = 'block';
+                box.style.animation = 'none';
+                void box.offsetWidth; 
+                box.style.animation = 'alertPop 3s forwards';
+                ZumbiAudio.playSFX(ZumbiAudio.sfxAlert);
+                clearTimeout(alertTimeout);
+                alertTimeout = setTimeout(() => { box.style.display = 'none'; }, 3000);
+            }
+
+            const previewFrame = document.getElementById('preview-card-frame');
+            const magnifier = document.getElementById('magnifier-glass');
+            const zoomLevel = 1.5; 
+
+            previewFrame.addEventListener('mousemove', function(e) {
+                if (!magnifier.style.backgroundImage || magnifier.style.backgroundImage === 'none') return;
+                const rect = previewFrame.getBoundingClientRect();
+                let x = e.clientX - rect.left;
+                let y = e.clientY - rect.top;
+                x = Math.max(0, Math.min(x, rect.width));
+                y = Math.max(0, Math.min(y, rect.height));
+                magnifier.style.display = 'block';
+                magnifier.style.left = (x - 75) + 'px'; 
+                magnifier.style.top = (y - 75) + 'px';
+                let bgPosX = 75 - (x * zoomLevel);
+                let bgPosY = 75 - (y * zoomLevel);
+                magnifier.style.backgroundPosition = `${bgPosX}px ${bgPosY}px`;
+                magnifier.style.backgroundSize = `${rect.width * zoomLevel}px ${rect.height * zoomLevel}px`;
+            });
+
+            previewFrame.addEventListener('mouseleave', function() {
+                magnifier.style.display = 'none';
+            });
+
+            function triggerSiphonAnim(sourceElId, targetElId, color) {
+                const sEl = document.getElementById(sourceElId); const tEl = document.getElementById(targetElId);
+                if(!sEl || !tEl) return;
+                const sRect = sEl.getBoundingClientRect(); const tRect = tEl.getBoundingClientRect();
+                const particle = document.createElement('div'); particle.className = 'siphon-particle';
+                particle.style.color = color; particle.style.backgroundColor = color;
+                particle.style.left = (sRect.left + sRect.width/2 - 8) + 'px'; particle.style.top = (sRect.top + sRect.height/2 - 8) + 'px';
+                document.body.appendChild(particle);
+                const dx = (tRect.left + tRect.width/2) - (sRect.left + sRect.width/2);
+                const dy = (tRect.top + tRect.height/2) - (sRect.top + sRect.height/2);
+                setTimeout(() => { particle.style.transform = `translate(${dx}px, ${dy}px) scale(0.5)`; particle.style.opacity = '0'; }, 50);
+                setTimeout(() => { if(particle.parentNode) particle.remove(); }, 650);
+            }
+
+            function damageRandom(amount, sourceUnit, numTargets = 1, frontRowOnly = false) { 
+                if (!sourceUnit) return;
+                const isPlayerUnit = gameState.playerDefense.includes(sourceUnit) || gameState.playerAttack.includes(sourceUnit);
+                let enemyFront = isPlayerUnit ? gameState.oppDefense : gameState.playerDefense;
+                let enemyBack = isPlayerUnit ? gameState.oppAttack : gameState.playerAttack;
+                let validTargets = frontRowOnly ? [...enemyFront] : [...enemyFront, ...enemyBack];
+                validTargets = validTargets.filter(u => u !== null && !u.isDead);
+                if (validTargets.length === 0) return; 
+                validTargets.sort(() => Math.random() - 0.5);
+                let selectedTargets = validTargets.slice(0, numTargets);
+                selectedTargets.forEach((target, i) => { setTimeout(() => applyDamage(target, amount, sourceUnit), i * 400); });
+            }
+
+            function healRandom(amount, sourceUnit, numTargets = 1) { 
+                if (!sourceUnit) return;
+                const isPlayerUnit = gameState.playerDefense.includes(sourceUnit) || gameState.playerAttack.includes(sourceUnit);
+                let allies = isPlayerUnit ? [...gameState.playerDefense, ...gameState.playerAttack] : [...gameState.oppDefense, ...gameState.oppAttack];
+                allies = allies.filter(u => u !== null && !u.isDead);
+                if (allies.length === 0) return;
+                allies.sort(() => Math.random() - 0.5);
+                const targets = allies.slice(0, numTargets);
+                targets.forEach((t, i) => { setTimeout(() => applyHeal(t, amount), i * 400); });
+            }
+
+            function damageGlobalOpponent(amount, sourceUnit) { 
+                if (!sourceUnit) return;
+                const isPlayerUnit = gameState.playerDefense.includes(sourceUnit) || gameState.playerAttack.includes(sourceUnit);
+                let enemies = isPlayerUnit ? [...gameState.oppDefense, ...gameState.oppAttack] : [...gameState.playerDefense, ...gameState.playerAttack];
+                let delay = 0; 
+                enemies.filter(u => u !== null && !u.isDead).forEach(unit => { 
+                    setTimeout(() => applyDamage(unit, amount, sourceUnit), delay); delay += 150; 
+                }); 
+            }
+
+            const cardDatabase = window.ZumbiCardDatabase;
+
+            function getCardDef(id) { 
+                if (!id) return null;
+                return cardDatabase.find(c => String(c.id) === String(id)); 
+            }
+            
+            function createUnit(id) { 
+                const def = getCardDef(id); 
+                if (!def) return null;
+                const startHp = parseInt(def.points) || 10;
+                return { uid: Date.now() + Math.random(), id: id, hp: startHp, maxHp: startHp, effects: { tempArmor: 0 }, attachments: [], anim: '', isDead: false, abilityActive: true, isMeltingDown: false }; 
+            }
+            
+            function addStatus(u, type, val) { if(!u.effects) u.effects = {}; u.effects[type] = val; }
+
+            // DYNAMIC AURA CALCULATION
+            function applyAuras() {
+                const state = gameState;
+                [...state.playerAttack, ...state.playerDefense, ...state.oppAttack, ...state.oppDefense].forEach(u => {
+                    if(u && u.effects) u.effects.tempArmor = 0; 
+                });
+
+                const applyRowAuras = (row) => {
+                    row.forEach((unit, index) => {
+                        if (unit && !unit.isDead && unit.abilityActive) {
+                            const def = getCardDef(unit.id);
+                            if (def && def.auraArmor) {
+                                let armorVal = parseInt(def.auraArmor);
+                                if(index > 0 && row[index-1] && !row[index-1].isDead) {
+                                    if(!row[index-1].effects) row[index-1].effects = { tempArmor: 0 };
+                                    row[index-1].effects.tempArmor += armorVal;
+                                }
+                                if(index < 6 && row[index+1] && !row[index+1].isDead) {
+                                    if(!row[index+1].effects) row[index+1].effects = { tempArmor: 0 };
+                                    row[index+1].effects.tempArmor += armorVal;
+                                }
+                            }
+                        }
+                    });
+                };
+
+                applyRowAuras(state.playerAttack); 
+                applyRowAuras(state.playerDefense);
+                applyRowAuras(state.oppAttack); 
+                applyRowAuras(state.oppDefense);
+            }
+
+            window.engineGetState = function() { return typeof gameState !== 'undefined' ? gameState : engineState; };
+            window.engineUpdateUI = function() { updateUI(); };
+            window.engineApplyDamage = function(target, amt, source) { applyDamage(target, amt, source); };
+            window.engineDamageRandom = damageRandom;
+            window.engineDamageGlobal = damageGlobalOpponent;
+            window.engineDrawCard = drawCardAnim;
+            window.engineCreateUnit = createUnit;
+            window.engineGetRowOfUnit = getRowOfUnit;
+            window.engineKillUnit = killUnit;
+            window.engineAddBonusCP = function(v) { if (gameState.bonusCP !== '-') gameState.bonusCP += v; };
+            window.engineApplyHeal = applyHeal;
+            window.engineHealRandom = healRandom;
+            window.engineDiscardHands = function() { let s = window.engineGetState(); if(s.playerHand.length>0) s.playerHand.pop(); if(s.oppHand.length>0) s.oppHand.pop(); };
+            window.engineAddStatus = addStatus;
+            window.getActiveMythical = function() { let s = window.engineGetState(); return [...s.playerDefense, ...s.playerAttack].find(u => u && !u.isDead && getCardDef(u.id).rarity === 'Mythical'); };
+            window.triggerBoardFlash = function(color) { let flash = document.getElementById('board-flash'); if (!flash) { flash = document.createElement('div'); flash.id = 'board-flash'; document.getElementById('play-area').appendChild(flash); } flash.style.background = color; flash.classList.remove('anim-spell-flash'); void flash.offsetWidth; flash.classList.add('anim-spell-flash'); };
+
+            // 🔥 NEW HELPER: PLAY ATTACK BUFF SOUND 🔥
+            function playAttackBuffSound(unit, def) {
+                if (unit && unit.effects && unit.effects.atkBuff > 0) {
+                    if (def && def.family === 'Gutter') {
+                        ZumbiAudio.playSFX(ZumbiAudio.sfxAtkBuffGutter);
+                    } else {
+                        ZumbiAudio.playSFX(ZumbiAudio.sfxAtkBuffNormal);
+                    }
+                }
+            }
+
+            function showFloatingText(unit, text, type) {
+                if (!unit) return; const cardEl = document.getElementById('unit-' + unit.uid); if (!cardEl) return;
+                const rect = cardEl.getBoundingClientRect(); const fct = document.createElement('div');
+                fct.className = `floating-combat-text fct-${type}`; fct.innerText = text;
+                fct.style.position = 'fixed'; fct.style.left = (rect.left + (rect.width / 2)) + 'px'; fct.style.top = (rect.top + (rect.height / 2)) + 'px';
+                document.body.appendChild(fct); setTimeout(() => { if (fct.parentNode) fct.remove(); }, 1200); 
+            }
+
+            function applyHeal(unit, amount) { 
+                if (!unit || unit.isDead) return; 
+                const def = getCardDef(unit.id); 
+                const absoluteMax = (parseInt(def.points) || 10) * 3; 
+                if (unit.hp >= absoluteMax) { 
+                    showFloatingText(unit, "MAX", "max"); 
+                } else { 
+                    let actualHeal = parseInt(amount) || 0; 
+                    if (unit.hp + actualHeal > absoluteMax) { actualHeal = absoluteMax - unit.hp; } 
+                    unit.hp += actualHeal; 
+                    unit.maxHp = Math.max(unit.maxHp, unit.hp); 
+                    
+                    ZumbiAudio.playSFX(ZumbiAudio.sfxHeal); 
+                    showFloatingText(unit, "+" + actualHeal, "heal"); 
+                    
+                    const cardEl = document.getElementById('unit-' + unit.uid);
+                    if (cardEl) {
+                        const fx = document.createElement('div'); 
+                        fx.className = 'fx-impact-container';
+                        fx.innerHTML = `<div class="fx-heal"></div>`;
+                        cardEl.appendChild(fx); 
+                        setTimeout(() => { if (fx.parentNode) fx.remove(); }, 800);
+
+                        for(let i=0; i<4; i++) {
+                            setTimeout(() => {
+                                const plus = document.createElement('div');
+                                plus.className = 'fx-plus-particle';
+                                plus.innerText = '+';
+                                plus.style.left = (10 + Math.random() * 80) + '%';
+                                plus.style.top = (40 + Math.random() * 40) + '%'; 
+                                cardEl.appendChild(plus);
+                                setTimeout(() => { if(plus.parentNode) plus.remove(); }, 1000);
+                            }, i * 150);
+                        }
+                    }
+                    setTimeout(() => { updateUI(); }, 600); 
+                } 
+            }
+
+            function showImpact(targetUnit, dmg, effectOverride = null) { 
+                if(!targetUnit || targetUnit.isDead) return; 
+                if(targetUnit.anim === 'anim-meltdown') return; 
+                
+                const cardEl = document.getElementById('unit-' + targetUnit.uid); 
+                if (cardEl && dmg > 0) { 
+                    const fx = document.createElement('div'); 
+                    fx.className = 'fx-impact-container';
+                    let effType = effectOverride === 'acid' ? 'fx-acid' : 'fx-scratch'; 
+                    fx.innerHTML = `<div class="${effType}"></div>`;
+                    cardEl.appendChild(fx); 
+                    setTimeout(() => { if (fx.parentNode) fx.remove(); }, 500); 
+                } 
+                setTimeout(() => { if(targetUnit.anim === 'anim-damage') { targetUnit.anim = ''; updateUI(); } }, 300); 
+            }
+            
+            function drawCardAnim() { 
+                if(gameState.playerDrawPile.length > 0) {
+                    gameState.playerHand.push(gameState.playerDrawPile.pop()); 
+                    ZumbiAudio.playSFX(ZumbiAudio.sfxStart); 
+                    const deck = document.getElementById('player-deck'); 
+                    if(deck) { deck.style.transform = "translateY(-20px) scale(1.05)"; setTimeout(() => deck.style.transform = "none", 200); } 
+                    updateUI(); 
+                }
+            }
+
+            function startGame() { 
+                document.getElementById('dice-overlay').style.display = 'none'; 
+                ZumbiAudio.playSFX(ZumbiAudio.sfxStart); 
+                gameState.started = true; 
+                ZumbiAudio.startBGM();
+                
+                let savedConfig = localStorage.getItem('zumbi_lab_config');
+                let config = savedConfig ? JSON.parse(savedConfig) : null;
+                
+                if (config) {
+                    let playerPool = config.playerDeck ? [...config.playerDeck] : [];
+                    playerPool.sort(() => Math.random() - 0.5);
+                    gameState.playerHand = playerPool.splice(0, 10);
+                    gameState.playerDrawPile = playerPool;
+
+                    let enemyPool = [];
+                    if (config.enemyAtk) config.enemyAtk.forEach(id => { if(id !== null) enemyPool.push(String(id)); });
+                    if (config.enemyDef) config.enemyDef.forEach(id => { if(id !== null) enemyPool.push(String(id)); });
+
+                    if (enemyPool.length === 0) enemyPool = ["1", "4", "7"]; 
+                    enemyPool.sort(() => Math.random() - 0.5);
+                    gameState.oppHand = enemyPool.splice(0, 10);
+                    gameState.oppDrawPile = enemyPool;
+
+                    gameState.maxRounds = parseInt(config.maxRounds) || 10;
+                    gameState.currentCP = formatCP(config.startCp);
+                    gameState.aiCP = formatCP(config.startCp);
+                    gameState.aiMode = config.aiMode || 'attack'; 
+                    
+                    for(let i = 0; i < 7; i++) {
+                        if (config.enemyDef && config.enemyDef[i] !== null) gameState.oppDefense[i] = createUnit(config.enemyDef[i]);
+                        if (config.enemyAtk && config.enemyAtk[i] !== null) gameState.oppAttack[i] = createUnit(config.enemyAtk[i]);
+                    }
+                } else {
+                    gameState.playerHand = ["1", "4", "7"];
+                    gameState.oppHand = ["1", "4", "7"];
+                }
+                
+                gameState.round = 1;
+                gameState.bonusCP = 0;
+
+                applyAuras(); 
+                updateUI(); 
+                showPreview(null, null);
+            }
+
+            function processStartOfRoundTraits(baseDelay) {
+                const allUnits = [...gameState.playerDefense, ...gameState.playerAttack, ...gameState.oppDefense, ...gameState.oppAttack].filter(u => u !== null && !u.isDead);
+                let currentDelay = baseDelay;
+                
+                allUnits.forEach(unit => {
+                    if (!unit.abilityActive) return;
+                    
+                    const def = getCardDef(unit.id);
+                    if (!def) return;
+                    
+                    const isOpponent = gameState.oppDefense.includes(unit) || gameState.oppAttack.includes(unit);
+                    if (isOpponent && gameState.aiMode === 'none') return; 
+
+                    if (typeof def.onRoundStart === 'function') {
+                        setTimeout(() => {
+                            if (!unit.isDead) {
+                                try { def.onRoundStart(unit, window.engineGetState()); } catch(e) { console.error(e); }
+                            }
+                        }, currentDelay);
+                        currentDelay += 400; 
+                    } 
+                    else if (def.trait && def.trait !== "None") {
+                        const traitName = def.trait.replace(/[¹²³]/g, '').trim();
+                        const tierStr = def.trait.slice(-1);
+                        const tier = tierStr === '³' ? 3 : (tierStr === '²' ? 2 : 1);
+                        
+                        const dmgMap = { 1: 10, 2: 15, 3: 20 };
+                        const frenzyMap = { 1: 5, 2: 10, 3: 15 };
+                        
+                        if (traitName === 'Tackle') {
+                            setTimeout(() => { 
+                                if(unit.isDead) return;
+                                
+                                playAttackBuffSound(unit, def); // Play attack buff SFX on wind up
+
+                                const unitEl = document.getElementById('unit-' + unit.uid);
+                                if(unitEl) {
+                                    unitEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                                    void unitEl.offsetWidth;
+                                    unitEl.classList.add('anim-prepare-attack');
+                                    setTimeout(() => { if(unitEl) unitEl.classList.add('anim-lunge'); }, 300);
+                                }
+                                setTimeout(() => { damageRandom(dmgMap[tier], unit, 1, false); }, 500); 
+                            }, currentDelay);
+                            currentDelay += 800;
+                        } else if (traitName === 'Sniper') {
+                            setTimeout(() => { 
+                                if(unit.isDead) return;
+
+                                playAttackBuffSound(unit, def); // Play attack buff SFX on wind up
+
+                                const unitEl = document.getElementById('unit-' + unit.uid);
+                                if(unitEl) {
+                                    unitEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                                    void unitEl.offsetWidth;
+                                    unitEl.classList.add('anim-prepare-attack');
+                                    setTimeout(() => { if(unitEl) unitEl.classList.add('anim-lunge'); }, 300);
+                                }
+                                setTimeout(() => { 
+                                    const isPlayer = gameState.playerDefense.includes(unit) || gameState.playerAttack.includes(unit);
+                                    let enemyBack = isPlayer ? gameState.oppAttack : gameState.playerAttack;
+                                    let targets = enemyBack.filter(u => u !== null && !u.isDead);
+                                    if(targets.length > 0) applyDamage(targets[Math.floor(Math.random()*targets.length)], dmgMap[tier], unit);
+                                }, 500); 
+                            }, currentDelay);
+                            currentDelay += 800;
+                        } else if (traitName === 'Vampirism') {
+                            setTimeout(() => { 
+                                if(unit.isDead) return;
+
+                                playAttackBuffSound(unit, def); // Play attack buff SFX on wind up
+
+                                const unitEl = document.getElementById('unit-' + unit.uid);
+                                if(unitEl) {
+                                    unitEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                                    void unitEl.offsetWidth;
+                                    unitEl.classList.add('anim-prepare-attack');
+                                    setTimeout(() => { if(unitEl) unitEl.classList.add('anim-lunge'); }, 300);
+                                }
+                                setTimeout(() => { 
+                                    const isPlayer = gameState.playerDefense.includes(unit) || gameState.playerAttack.includes(unit);
+                                    let enemies = isPlayer ? [...gameState.oppDefense, ...gameState.oppAttack] : [...gameState.playerDefense, ...gameState.playerAttack];
+                                    enemies = enemies.filter(u => u !== null && !u.isDead);
+                                    if(enemies.length > 0) {
+                                        let t = enemies[Math.floor(Math.random()*enemies.length)];
+                                        applyDamage(t, dmgMap[tier], unit);
+                                        if(typeof triggerSiphonAnim !== 'undefined') triggerSiphonAnim('unit-'+t.uid, 'unit-'+unit.uid, '#ff003c');
+                                        setTimeout(()=> applyHeal(unit, dmgMap[tier]), 400);
+                                    }
+                                }, 500); 
+                            }, currentDelay);
+                            currentDelay += 1000;
+                        } else if (traitName === 'Frenzy') {
+                            setTimeout(() => { 
+                                if(unit.isDead) return;
+
+                                playAttackBuffSound(unit, def); // Play attack buff SFX on wind up
+
+                                const unitEl = document.getElementById('unit-' + unit.uid);
+                                if(unitEl) {
+                                    unitEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                                    void unitEl.offsetWidth;
+                                    unitEl.classList.add('anim-prepare-attack');
+                                    setTimeout(() => { if(unitEl) unitEl.classList.add('anim-lunge'); }, 300);
+                                }
+                                setTimeout(() => { 
+                                    if(typeof triggerBoardFlash !== 'undefined') triggerBoardFlash('#ff003c');
+                                    const allBoard = [...gameState.playerDefense, ...gameState.playerAttack, ...gameState.oppDefense, ...gameState.oppAttack].filter(u => u !== null && !u.isDead);
+                                    allBoard.forEach(t => applyDamage(t, frenzyMap[tier], unit));
+                                }, 500); 
+                            }, currentDelay);
+                            currentDelay += 1000;
+                        }
+                    }
+                });
+                return currentDelay;
+            }
+
+            function processEffects(baseDelay) {
+                const allUnits = [...gameState.playerDefense, ...gameState.playerAttack, ...gameState.oppDefense, ...gameState.oppAttack].filter(u => u !== null && !u.isDead);
+                let currentDelay = baseDelay;
+                allUnits.forEach(unit => {
+                    if (!unit.abilityActive) return;
+                    const def = getCardDef(unit.id);
+                    if (!def) return;
+
+                    if (typeof def.onTurnEnd === 'function') {
+                        setTimeout(() => { 
+                            if (!unit.isDead) { try { def.onTurnEnd(unit, window.engineGetState()); } catch(e) { console.error(e); } } 
+                        }, currentDelay);
+                        currentDelay += 400; 
+                    }
+                    
+                    const isOpponent = gameState.oppDefense.includes(unit) || gameState.oppAttack.includes(unit);
+                    if (isOpponent && gameState.aiMode === 'none') return; 
+                    
+                    if (unit.effects && unit.effects.auraHeal) {
+                        setTimeout(() => {
+                            const row = getRowOfUnit(unit); const idx = row.indexOf(unit);
+                            if (row[idx-1] && !row[idx-1].isDead) setTimeout(() => applyHeal(row[idx-1], 5), 0);
+                            setTimeout(() => applyHeal(unit, 5), 200);
+                            if (row[idx+1] && !row[idx+1].isDead) setTimeout(() => applyHeal(row[idx+1], 5), 400);
+                        }, currentDelay);
+                        currentDelay += 600;
+                    }
+                    if (unit.effects && unit.effects.radiation) {
+                        setTimeout(() => applyDamage(unit, unit.effects.radiation, null), currentDelay);
+                        currentDelay += 400;
+                    }
+                    
+                    if (!def.trait || def.trait === "None") return;
+                    
+                    const traitName = def.trait.replace(/[¹²³]/g, '').trim();
+                    const tierStr = def.trait.slice(-1);
+                    const tier = tierStr === '³' ? 3 : (tierStr === '²' ? 2 : 1);
+                    
+                    const healMap = { 1: 10, 2: 15, 3: 20 };
+                    const toxicMap = { 1: 5, 2: 10, 3: 15 };
+                    const bulwarkMap = { 1: 5, 2: 10, 3: 15 };
+                    
+                    if (traitName === 'Regen') {
+                        setTimeout(() => { if(!unit.isDead) applyHeal(unit, healMap[tier]); }, currentDelay);
+                        currentDelay += 400;
+                    } else if (traitName === 'Medic') {
+                        setTimeout(() => {
+                            if(unit.isDead) return;
+                            const isPlayer = gameState.playerDefense.includes(unit) || gameState.playerAttack.includes(unit);
+                            let allies = isPlayer ? [...gameState.playerDefense, ...gameState.playerAttack] : [...gameState.oppDefense, ...gameState.oppAttack];
+                            allies = allies.filter(u => u !== null && !u.isDead);
+                            if(allies.length > 0) applyHeal(allies[Math.floor(Math.random()*allies.length)], healMap[tier]);
+                        }, currentDelay);
+                        currentDelay += 400;
+                    } else if (traitName === 'Toxic Aura') {
+                        setTimeout(() => {
+                            if(unit.isDead) return;
+                            const row = getRowOfUnit(unit);
+                            const isPlayer = gameState.playerDefense.includes(unit) || gameState.playerAttack.includes(unit);
+                            const idx = row.indexOf(unit);
+                            let enemyFront = isPlayer ? gameState.oppDefense : gameState.playerDefense;
+                            if(enemyFront[idx] && !enemyFront[idx].isDead) applyDamage(enemyFront[idx], toxicMap[tier], unit, 'acid');
+                        }, currentDelay);
+                        currentDelay += 400;
+                    } else if (traitName === 'Bulwark') {
+                        setTimeout(() => {
+                            if(unit.isDead) return;
+                            unit.maxHp += bulwarkMap[tier];
+                            applyHeal(unit, bulwarkMap[tier]);
+                        }, currentDelay);
+                        currentDelay += 400;
+                    }
+                });
+                return currentDelay;
+            }
+
+            function processAITurn(callback) {
+                let aiCardsToPlay = [];
+                let tempCP = gameState.aiCP;
+
+                for (let i = gameState.oppHand.length - 1; i >= 0; i--) {
+                    let cId = gameState.oppHand[i];
+                    let cDef = getCardDef(cId);
+                    
+                    let cardCost = cDef ? parseInt(cDef.cost) : 0;
+                    let validCost = isNaN(cardCost) ? 0 : cardCost;
+                    
+                    if (cDef && (tempCP === '-' || validCost <= tempCP) && cDef.cardType === 'Unit') {
+                        let targetRowName = (cDef.role === 'Defensive') ? 'oppDefense' : 'oppAttack';
+                        if (cDef.role === 'Neutral') targetRowName = 'oppAttack';
+                        
+                        let targetRow = gameState[targetRowName];
+                        let emptyIdx = targetRow.indexOf(null);
+                        
+                        if (emptyIdx !== -1) {
+                            if (tempCP !== '-') tempCP -= validCost;
+                            aiCardsToPlay.push({ id: cId, targetRowName: targetRowName });
+                            targetRow[emptyIdx] = "reserved"; 
+                        }
+                    }
+                }
+
+                gameState.oppDefense = gameState.oppDefense.map(u => u === "reserved" ? null : u);
+                gameState.oppAttack = gameState.oppAttack.map(u => u === "reserved" ? null : u);
+
+                if (aiCardsToPlay.length === 0) { callback(); return; }
+
+                function playNextCard() {
+                    if (aiCardsToPlay.length === 0) { callback(); return; }
+                    let move = aiCardsToPlay.shift();
+                    
+                    let currentHandIdx = gameState.oppHand.indexOf(move.id);
+                    if (currentHandIdx === -1) { playNextCard(); return; }
+
+                    let cardsEl = document.querySelectorAll('.opponent-hand-card');
+                    if (cardsEl[currentHandIdx]) cardsEl[currentHandIdx].classList.add('ai-highlight-pick');
+                    
+                    setTimeout(() => {
+                        let targetRow = gameState[move.targetRowName];
+                        let emptyIdx = targetRow.indexOf(null);
+                        if(emptyIdx !== -1) {
+                            const cDef = getCardDef(move.id);
+                            let cardCost = parseInt(cDef.cost);
+                            let validCost = isNaN(cardCost) ? 0 : cardCost;
+                            if (gameState.aiCP !== '-') gameState.aiCP -= validCost;
+                            
+                            let newU = createUnit(move.id);
+                            if(newU) {
+                                newU.roundPlaced = gameState.round;
+                                newU.abilityActive = true;
+                                newU.anim = 'anim-drop-in';
+                                targetRow[emptyIdx] = newU;
+                                gameState.oppHand.splice(currentHandIdx, 1);
+                                
+                                if (cDef.sfxPlay) { ZumbiAudio.playFromUrl(cDef.sfxPlay); } 
+                                else { ZumbiAudio.playSFX(ZumbiAudio.sfxPlayUndead); }
+                                
+                                applyAuras(); 
+                                updateUI();
+                            }
+                        }
+                        setTimeout(() => { playNextCard(); }, 600);
+                    }, 600);
+                }
+                playNextCard();
+            }
+
+            document.getElementById('end-turn-btn').onclick = function() { 
+                try { ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); } catch(e){}
+                
+                if (gameState.isProcessing) return; 
+                if (gameState.targetingMode && gameState.pendingAttackerUID) { showCustomAlert("You must resolve your attack against an enemy before ending the turn!"); return; }
+                if (gameState.targetingMode) { gameState.targetingMode = false; gameState.targetType = null; gameState.selectedCardIndex = -1; }
+
+                gameState.isProcessing = true; 
+                applyAuras(); 
+                updateUI();
+
+                let aiSafetyTimeout = setTimeout(() => {
+                    console.warn("Turn timed out. Forcing unlock.");
+                    gameState.isProcessing = false;
+                    updateUI();
+                }, 8000);
+
+                try {
+                    processAITurn(() => {
+                        let delay = 1000; 
+                        
+                        applyAuras(); 
+                        updateUI();
+
+                        if (gameState.aiMode === 'attack') {
+                            gameState.oppAttack.forEach(attacker => {
+                                if(!attacker || attacker.isDead) return;
+                                const pUnits = [...gameState.playerDefense, ...gameState.playerAttack].filter(u => u !== null && !u.isDead);
+                                if (pUnits.length > 0) { 
+                                    setTimeout(() => {
+                                        if(attacker.isDead) return;
+                                        let target = pUnits[Math.floor(Math.random() * pUnits.length)];
+                                        
+                                        playAttackBuffSound(attacker, getCardDef(attacker.id)); // Attack SFX Queue
+
+                                        const attackerEl = document.getElementById('unit-' + attacker.uid);
+                                        if(attackerEl) {
+                                            attackerEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                                            void attackerEl.offsetWidth;
+                                            attackerEl.classList.add('anim-prepare-attack');
+                                            setTimeout(() => { if(attackerEl) attackerEl.classList.add('anim-lunge'); }, 300);
+                                        }
+
+                                        setTimeout(() => { applyDamage(target, 10, attacker); }, 500);
+                                    }, delay);
+                                    delay += 800;
+                                }
+                            });
+                        }
+
+                        delay = processEffects(delay + 200);
+
+                        setTimeout(() => {
+                            if (gameState.round >= gameState.maxRounds) { 
+                                clearTimeout(aiSafetyTimeout);
+                                calculateScore(); 
+                                declareWinner(); 
+                                return; 
+                            }
+
+                            gameState.round++;
+                            
+                            let savedConfig = localStorage.getItem('zumbi_lab_config');
+                            let baseCP = savedConfig ? formatCP(JSON.parse(savedConfig).startCp) : 50;
+                            
+                            if (baseCP !== '-') {
+                                let bonus = (gameState.bonusCP === '-' || isNaN(gameState.bonusCP)) ? 0 : parseInt(gameState.bonusCP);
+                                gameState.currentCP = baseCP + bonus; 
+                                gameState.aiCP = baseCP;
+                            } else {
+                                gameState.currentCP = '-';
+                                gameState.aiCP = '-';
+                            }
+                            
+                            gameState.bonusCP = 0; 
+                            gameState.eliminatedThisRound = false; 
+
+                            if(gameState.playerDrawPile.length > 0 && gameState.playerHand.length < 10) { gameState.playerHand.push(gameState.playerDrawPile.pop()); }
+                            if(gameState.oppDrawPile.length > 0 && gameState.oppHand.length < 10) { gameState.oppHand.push(gameState.oppDrawPile.pop()); }
+
+                            applyAuras(); 
+                            updateUI(); 
+
+                            let startDelay = processStartOfRoundTraits(0);
+
+                            setTimeout(() => {
+                                clearTimeout(aiSafetyTimeout);
+                                gameState.isProcessing = false; 
+                                calculateScore();
+                                updateUI(); 
+                            }, startDelay + 500); 
+
+                        }, delay + 500);
+                    });
+                } catch(e) {
+                    console.error("Turn crashed:", e);
+                    clearTimeout(aiSafetyTimeout);
+                    gameState.isProcessing = false;
+                    updateUI();
+                }
+            };
+
+            function playAttackSound(dmgAmount) {
+                if (dmgAmount <= 14) ZumbiAudio.playSFX(ZumbiAudio.sfxAtkLight);
+                else if (dmgAmount >= 15 && dmgAmount <= 29) ZumbiAudio.playSFX(ZumbiAudio.sfxAtkMed);
+                else ZumbiAudio.playSFX(ZumbiAudio.sfxAtkHeavy);
+            }
+
+            function applyDamage(targetUnit, amount, sourceUnit, overrideEffect = null) {
+                if (!targetUnit || targetUnit.isDead) return;
+                let rawDmg = parseInt(amount) || 0; 
+                let finalDmg = rawDmg;
+                const targetDef = getCardDef(targetUnit.id); 
+                const sourceDef = sourceUnit ? getCardDef(sourceUnit.id) : null; 
+
+                let totalArmor = 0;
+                let hasSlimeArmor = (targetDef && targetDef.family === 'Slime' && targetDef.baseArmor > 0 && targetUnit.abilityActive);
+                let hasNonSlimeBaseArmor = (targetDef && targetDef.family !== 'Slime' && targetDef.baseArmor > 0 && targetUnit.abilityActive);
+                let hasTempArmor = (targetUnit.effects && targetUnit.effects.tempArmor > 0);
+
+                if (hasSlimeArmor) totalArmor += parseInt(targetDef.baseArmor);
+                if (hasNonSlimeBaseArmor) totalArmor += parseInt(targetDef.baseArmor);
+                if (hasTempArmor) totalArmor += parseInt(targetUnit.effects.tempArmor);
+
+                if (!sourceDef || !sourceDef.ignoreArmor) {
+                    finalDmg -= totalArmor;
+                }
+
+                finalDmg = Math.max(0, finalDmg); 
+                const targetCardEl = document.getElementById('unit-' + targetUnit.uid); 
+                
+                if (finalDmg === 0) { 
+                    showFloatingText(targetUnit, "BLOCKED", "zero"); 
+                    if(targetCardEl) {
+                        targetCardEl.classList.remove('anim-block-hit');
+                        void targetCardEl.offsetWidth;
+                        targetCardEl.classList.add('anim-block-hit');
+                    }
+                    if (!sourceDef || !sourceDef.ignoreArmor) {
+                        if (hasSlimeArmor) { ZumbiAudio.playSFX(ZumbiAudio.sfxArmorSlime); }
+                        else if (hasTempArmor || hasNonSlimeBaseArmor) { ZumbiAudio.playSFX(ZumbiAudio.sfxArmorNormal); }
+                    }
+                } else { 
+                    let blockedText = "";
+                    if (totalArmor > 0 && (!sourceDef || !sourceDef.ignoreArmor)) {
+                        let blockedAmt = Math.min(rawDmg, totalArmor);
+                        blockedText = `\n(-${blockedAmt} Armor)`;
+                        
+                        playAttackSound(finalDmg);
+                        setTimeout(() => {
+                            if (hasSlimeArmor) ZumbiAudio.playSFX(ZumbiAudio.sfxArmorSlime);
+                            else if (hasTempArmor || hasNonSlimeBaseArmor) ZumbiAudio.playSFX(ZumbiAudio.sfxArmorNormal);
+                        }, 150);
+
+                        if(targetCardEl) {
+                            targetCardEl.classList.remove('anim-block-hit');
+                            void targetCardEl.offsetWidth;
+                            targetCardEl.classList.add('anim-block-hit');
+                        }
+                        showFloatingText(targetUnit, `-${finalDmg}`, "damage");
+                        setTimeout(() => { showFloatingText(targetUnit, blockedText, "armor"); }, 200);
+
+                    } else {
+                        playAttackSound(finalDmg);
+                        showFloatingText(targetUnit, `-${finalDmg}`, "damage");
+                        if(targetCardEl) {
+                            targetCardEl.classList.remove('anim-take-hit');
+                            void targetCardEl.offsetWidth;
+                            targetCardEl.classList.add('anim-take-hit');
+                        }
+                    }
+                } 
+
+                targetUnit.hp -= finalDmg; 
+                
+                if (targetCardEl && finalDmg > 0) { 
+                    const fx = document.createElement('div'); 
+                    fx.className = 'fx-impact-container';
+                    let effType = overrideEffect || (sourceDef && sourceDef.family === 'Slime' ? 'fx-acid' : 'fx-scratch'); 
+                    fx.innerHTML = `<div class="${effType}"></div>`;
+                    targetCardEl.appendChild(fx); 
+                    setTimeout(() => { if (fx.parentNode) fx.remove(); }, 500); 
+                } 
+
+                if (sourceUnit && !sourceUnit.isDead) { 
+                    let recoil = 0; 
+                    if (targetDef && targetDef.baseRecoil && targetUnit.abilityActive) recoil += parseInt(targetDef.baseRecoil);
+                    if (targetUnit.effects && targetUnit.effects.staticStout) recoil += parseInt(targetUnit.effects.staticStout); 
+                    if (recoil > 0) { setTimeout(() => { applyDamage(sourceUnit, recoil, null); }, 600); } 
+                } 
+
+                if (targetUnit.hp <= 0 && !targetUnit.isDead) { 
+                    let revive = false;
+                    if (targetDef && typeof targetDef.onDeath === 'function' && targetUnit.abilityActive) {
+                        try {
+                            const deathResult = targetDef.onDeath(targetUnit, window.engineGetState(), sourceUnit);
+                            if (deathResult === "REVIVE_10") revive = true;
+                        } catch(e) { console.error(e); }
+                    }
+                    if (revive) {
+                        setTimeout(() => { applyHeal(targetUnit, 10); }, 500); 
+                    } else {
+                        if (targetUnit.effects && targetUnit.effects.doomsday) { 
+                            targetUnit.isMeltingDown = true; 
+                            setTimeout(() => { 
+                                ZumbiAudio.playSFX(ZumbiAudio.sfxAtkHeavy); 
+                                if(typeof triggerBoardFlash !== 'undefined') triggerBoardFlash('#ff003c'); 
+                                [...gameState.oppDefense, ...gameState.oppAttack, ...gameState.playerDefense, ...gameState.playerAttack].filter(x => x !== null && !x.isDead && x.uid !== targetUnit.uid).forEach(u => { applyDamage(u, targetUnit.effects.doomsday, targetUnit); }); 
+                            }, 600); 
+                        } 
+                        killUnit(targetUnit); 
+                    }
+                } 
+                setTimeout(() => { updateUI(); }, 400); 
+            }
+
+            function resolveCombat(targetUnit, rowType) {
+                if (!gameState.targetingMode || targetUnit.isDead) return;
+                let attacker = gameState.playerAttack.find(u => u && u.uid === gameState.pendingAttackerUID) || gameState.playerDefense.find(u => u && u.uid === gameState.pendingAttackerUID);
+                
+                let totalDmg = gameState.pendingDamage;
+                if(attacker && attacker.effects && attacker.effects.atkBuff) { totalDmg += attacker.effects.atkBuff; }
+
+                if(attacker) { 
+                    playAttackBuffSound(attacker, getCardDef(attacker.id)); // Trigger buff SFX
+
+                    const attackerEl = document.getElementById('unit-' + attacker.uid);
+                    if(attackerEl) {
+                        attackerEl.classList.remove('anim-prepare-attack', 'anim-lunge');
+                        void attackerEl.offsetWidth;
+                        attackerEl.classList.add('anim-prepare-attack');
+                        setTimeout(() => { if(attackerEl) attackerEl.classList.add('anim-lunge'); }, 300);
+                    }
+                }
+                
+                setTimeout(() => {
+                    if (gameState.pendingEffect === 'pierce') {
+                        applyDamage(targetUnit, totalDmg, attacker);
+                        const targetRowArray = (rowType === 'opp_def') ? gameState.oppDefense : gameState.oppAttack;
+                        const backRowArray = (rowType === 'opp_def') ? gameState.oppAttack : gameState.oppDefense;
+                        const idx = targetRowArray.indexOf(targetUnit);
+                        if (backRowArray[idx]) { setTimeout(() => applyDamage(backRowArray[idx], 10, attacker), 400); }
+                    } else { applyDamage(targetUnit, totalDmg, attacker); }
+                    
+                    gameState.targetingMode = false; gameState.targetType = null; gameState.pendingAttackerUID = null; gameState.selectedCardIndex = -1; updateUI(); 
+                }, 500); 
+            }
+            
+            function castGlobalSpell() {
+                try {
+                    ZumbiAudio.playSFX(ZumbiAudio.sfxBtn);
+                    if (gameState.selectedCardIndex === -1) return;
+                    const cardId = gameState.playerHand[gameState.selectedCardIndex];
+                    const cardDef = getCardDef(cardId);
+                    
+                    let costToPlay = parseInt(cardDef.cost);
+                    costToPlay = isNaN(costToPlay) ? 0 : costToPlay;
+                    
+                    if (gameState.currentCP !== '-' && gameState.currentCP < costToPlay) { showCustomAlert("Not enough CP!"); return; }
+                    
+                    if (gameState.currentCP !== '-') gameState.currentCP -= costToPlay; 
+                    gameState.playerHand.splice(gameState.selectedCardIndex, 1); 
+                    
+                    const arena = document.getElementById('game-wrapper');
+                    if(arena) arena.classList.add('spell-cast-shake');
+                    if (window.triggerBoardFlash) window.triggerBoardFlash(cardDef.castColor || "#9c88ff");
+                    
+                    if (cardDef.playSfx) { ZumbiAudio.playFromUrl(cardDef.playSfx); } 
+                    else { ZumbiAudio.playSFX(ZumbiAudio.sfxPlaySpell); }
+                    
+                    setTimeout(() => {
+                        if(arena) arena.classList.remove('spell-cast-shake');
+                        if (cardDef.onCast && window.ZumbiHooks && window.ZumbiHooks.onPlay[cardDef.onCast.trim()]) { 
+                            try { window.ZumbiHooks.onPlay[cardDef.onCast.trim()](null, window.engineGetState()); } catch(e){ console.error(e); } 
+                        } 
+                        gameState.selectedCardIndex = -1; 
+                        applyAuras();
+                        updateUI();
+                    }, 800);
+                } catch(e) { console.error("Global Spell Error:", e); }
+            }
+
+            function castTargetedSpell(targetUnit, targetRowType, targetSlotIndex) {
+                try {
+                    if (gameState.selectedCardIndex === -1) return;
+                    const cardId = gameState.playerHand[gameState.selectedCardIndex];
+                    const cardDef = getCardDef(cardId);
+                    
+                    let costToPlay = parseInt(cardDef.cost);
+                    costToPlay = isNaN(costToPlay) ? 0 : costToPlay;
+                    
+                    if (gameState.currentCP !== '-' && gameState.currentCP < costToPlay) { showCustomAlert("Not enough CP! Required: " + costToPlay); return; }
+                    
+                    if (gameState.currentCP !== '-') gameState.currentCP -= costToPlay;
+                    gameState.playerHand.splice(gameState.selectedCardIndex, 1);
+                    
+                    const arena = document.getElementById('game-wrapper');
+                    if(arena) arena.classList.add('spell-cast-shake');
+                    if (window.triggerBoardFlash) window.triggerBoardFlash(cardDef.castColor || "#ff003c");
+                    
+                    if (cardDef.playSfx) { ZumbiAudio.playFromUrl(cardDef.playSfx); } 
+                    else { ZumbiAudio.playSFX(ZumbiAudio.sfxPlaySpell); }
+                    
+                    setTimeout(() => {
+                        if(arena) arena.classList.remove('spell-cast-shake');
+                        
+                        if (cardDef.onCastTarget) {
+                            try { cardDef.onCastTarget(targetUnit, targetRowType, targetSlotIndex, window.engineGetState()); } catch(e){ console.error(e); }
+                        } else if (cardDef.onCast && window.ZumbiHooks && window.ZumbiHooks.onPlay[cardDef.onCast.trim()]) {
+                            try { window.ZumbiHooks.onPlay[cardDef.onCast.trim()](targetUnit, window.engineGetState()); } catch(e){ console.error(e); }
+                        }
+                        
+                        gameState.selectedCardIndex = -1;
+                        gameState.targetingMode = false;
+                        gameState.targetType = null;
+                        applyAuras();
+                        updateUI();
+                    }, 800);
+                } catch(e) { console.error("Targeted Spell Error:", e); }
+            }
+            window.engineCastTargetedSpell = castTargetedSpell;
+
+            function playItemOnUnit(unit) {
+                try {
+                    if(unit.isDead) return;
+                    if (unit.attachments && unit.attachments.length >= 1) { showCustomAlert("This card already has a Perk equipped! Only one Perk allowed per card."); return; }
+
+                    const cardId = gameState.playerHand[gameState.selectedCardIndex]; const cardDef = getCardDef(cardId);
+                    
+                    let costToPlay = parseInt(cardDef.cost);
+                    costToPlay = isNaN(costToPlay) ? 0 : costToPlay;
+                    
+                    if (gameState.currentCP !== '-' && gameState.currentCP < costToPlay) { showCustomAlert("Not enough CP!"); return; }
+                    if (gameState.currentCP !== '-') gameState.currentCP -= costToPlay; 
+                    
+                    gameState.playerHand.splice(gameState.selectedCardIndex, 1); 
+                    
+                    if (cardDef.playSfx) { ZumbiAudio.playFromUrl(cardDef.playSfx); } 
+                    else { ZumbiAudio.playSFX(ZumbiAudio.sfxPlayItem); }
+
+                    unit.attachments.push(cardId); 
+                    if (cardDef.onAttach) { try { cardDef.onAttach(unit); } catch(e){ console.error(e); } }
+                    gameState.targetingMode = false; gameState.targetType = null; gameState.selectedCardIndex = -1; 
+                    applyAuras();
+                    updateUI();
+                } catch(e) { console.error("Item Play Error:", e); }
+            }
+
+            function playCard(indexInHand, targetRowName, slotIndex) {
+                try {
+                    if (!gameState.started || gameState.isProcessing) return; 
+                    const cardId = gameState.playerHand[indexInHand]; const cardDef = getCardDef(cardId); const targetArray = (targetRowName === 'player-defense') ? gameState.playerDefense : gameState.playerAttack;
+                    
+                    if ((cardDef.rarity === 'Mythical') && slotIndex !== 3) { showCustomAlert("Mythical Bosses MUST go in the Center Zumbi Zone!"); return; }
+
+                    let costToPlay = parseInt(cardDef.cost);
+                    costToPlay = isNaN(costToPlay) ? 0 : costToPlay;
+                    
+                    let activeMythical = null;
+                    if (cardDef.rarity === 'Mythical') { 
+                        activeMythical = getActiveMythical(); 
+                        if (activeMythical) costToPlay += 2; 
+                    }
+
+                    let isEvolution = false; let existing = null;
+                    if (cardDef.stage > 1) {
+                        const prevStage = cardDef.stage - 1; existing = targetArray[slotIndex];
+                        if (!existing || existing.isDead || getCardDef(existing.id).family !== cardDef.family || getCardDef(existing.id).stage !== prevStage) { showCustomAlert("Must evolve directly on top of the Stage " + prevStage + " card of the same family."); return; }
+                        if (existing.roundPlaced === gameState.round) { showCustomAlert("Summoning Sickness! This card must survive one round before it can be evolved."); return; }
+                        isEvolution = true;
+                    } else if (targetArray[slotIndex] !== null && targetArray[slotIndex] !== activeMythical && !targetArray[slotIndex].isDead) { showCustomAlert("Slot occupied!"); return; }
+
+                    if (gameState.currentCP !== '-' && gameState.currentCP < costToPlay) { showCustomAlert("Not enough CP! Required: " + costToPlay); return; }
+
+                    if (activeMythical && !isEvolution) killUnit(activeMythical); 
+                    
+                    if (gameState.currentCP !== '-') gameState.currentCP -= costToPlay; 
+                    gameState.playerHand.splice(indexInHand, 1); 
+                    
+                    const newUnit = createUnit(cardId); 
+                    newUnit.anim = 'anim-drop-in'; 
+                    newUnit.roundPlaced = gameState.round;
+                    
+                    let isActive = false;
+                    if (cardDef.role === 'Neutral') isActive = true;
+                    else if (cardDef.role === 'Defensive' && targetRowName.includes('defense')) isActive = true;
+                    else if (cardDef.role === 'Offensive' && targetRowName.includes('attack')) isActive = true;
+                    newUnit.abilityActive = isActive;
+                    
+                    targetArray[slotIndex] = newUnit; 
+                    
+                    if (cardDef.sfxPlay) { ZumbiAudio.playFromUrl(cardDef.sfxPlay); } 
+                    else { ZumbiAudio.playSFX(ZumbiAudio.sfxPlayUndead); }
+                    
+                    if (newUnit.abilityActive) {
+                        if (typeof cardDef.onPlay === 'function') { 
+                            try { cardDef.onPlay(newUnit, window.engineGetState()); } catch(e){ console.error(e); } 
+                        }
+                        const hasEnemies = gameState.oppDefense.some(u=>u!==null && !u.isDead) || gameState.oppAttack.some(u=>u!==null && !u.isDead);
+                        if (cardDef.needsTarget && hasEnemies) {
+                            gameState.targetingMode = true; gameState.targetType = 'enemy'; gameState.pendingAttackerUID = newUnit.uid; gameState.pendingDamage = parseInt(cardDef.attackDmg) || 0; gameState.pendingEffect = cardDef.attackEffect || null; document.getElementById('game-wrapper').classList.add('targeting-mode'); 
+                        } else { gameState.selectedCardIndex = -1; }
+                    } else { gameState.selectedCardIndex = -1; }
+                    
+                    applyAuras(); // Update immediately upon placement
+                    updateUI(); 
+                    setTimeout(() => { if (newUnit.anim === 'anim-drop-in') { newUnit.anim = ''; updateUI(); } }, 500);
+                } catch(e) { console.error("Play Card Error:", e); }
+            }
+
+            function killUnit(unit) { 
+                const row = getRowOfUnit(unit); 
+                if(row && !unit.isDead) { 
+                    unit.isDead = true; 
+                    let deathDelay = 1000;
+                    let isBoss = false;
+                    let cDef = getCardDef(unit.id);
+                    
+                    if (cDef && cDef.deathSfx) { ZumbiAudio.playFromUrl(cDef.deathSfx); } else { ZumbiAudio.playSFX(ZumbiAudio.sfxKill); }
+                    if(cDef && cDef.rarity === 'Mythical') isBoss = true;
+                    
+                    if ((isBoss || (unit.effects && unit.effects.doomsday)) || unit.isMeltingDown) { deathDelay = 1500; unit.anim = 'anim-meltdown'; } else { unit.anim = 'anim-death'; }
+                    updateUI(); 
+                    setTimeout(() => { 
+                        const idx = row.indexOf(unit); 
+                        if (idx !== -1) row[idx] = null; 
+                        applyAuras(); // Recalculate Auras when a unit dies
+                        updateUI(); 
+                    }, deathDelay); 
+                } 
+            }
+
+            function getRowOfUnit(unit) { if (gameState.oppAttack.includes(unit)) return gameState.oppAttack; if (gameState.oppDefense.includes(unit)) return gameState.oppDefense; if (gameState.playerAttack.includes(unit)) return gameState.playerAttack; if (gameState.playerDefense.includes(unit)) return gameState.playerDefense; return null; }
+            
+            function calculateScore() { 
+                let pScore = 0; gameState.playerDefense.forEach(u => { if(u && !u.isDead && String(u.id) !== "0") pScore += u.hp; }); gameState.playerAttack.forEach(u => { if(u && !u.isDead && String(u.id) !== "0") pScore += u.hp; }); gameState.playerScore = pScore; 
+                let oScore = 0; gameState.oppDefense.forEach(u => { if(u && !u.isDead && String(u.id) !== "0") oScore += u.hp; }); gameState.oppAttack.forEach(u => { if(u && !u.isDead && String(u.id) !== "0") oScore += u.hp; }); gameState.opponentScore = oScore; 
+            }
+
+            function declareWinner() {
+                ZumbiAudio.bgmMain.pause();
+                ZumbiAudio.bgmIntense.pause();
+                ZumbiAudio.playSFX(ZumbiAudio.gameEnd);
+
+                document.getElementById('game-over-screen').style.display = 'flex';
+                const title = document.getElementById('game-result-title');
+                
+                setTimeout(() => {
+                    if(gameState.playerScore > gameState.opponentScore) { 
+                        title.innerText = "VICTORY"; title.style.color = "#00ff00"; 
+                        ZumbiAudio.playSFX(ZumbiAudio.win);
+                    }
+                    else if(gameState.playerScore < gameState.opponentScore) { 
+                        title.innerText = "DEFEAT"; title.style.color = "red"; 
+                        ZumbiAudio.playSFX(ZumbiAudio.lose);
+                    }
+                    else { 
+                        title.innerText = "DRAW"; title.style.color = "#f1c40f"; 
+                        ZumbiAudio.playSFX(ZumbiAudio.draw);
+                    }
+                    document.getElementById('game-result-msg').innerText = `Final Score: You ${gameState.playerScore} - ${gameState.opponentScore} Opponent`;
+                }, 1500); 
+            }
+
+            function toggleEliminateMode() { 
+                ZumbiAudio.playSFX(ZumbiAudio.sfxBtn);
+                if(gameState.eliminatedThisRound) { showCustomAlert("You can only discard once per round!"); return; } 
+                gameState.eliminateMode = !gameState.eliminateMode; 
+                updateUI(); 
+            }
+
+            function resetCenterBtn(btn) { 
+                if(!btn) return; 
+                btn.innerText = "DISCARD"; 
+                btn.style.background = gameState.eliminateMode ? "#c0392b" : "#e91e63"; 
+                btn.onclick = () => toggleEliminateMode(); 
+            }
+
+            function restorePreview() {
+                if (gameState.lockedPreview) {
+                    showPreview(gameState.lockedPreview.def, gameState.lockedPreview.unit);
+                } else if (gameState.selectedCardIndex > -1) {
+                    showPreview(getCardDef(gameState.playerHand[gameState.selectedCardIndex]), null);
+                } else {
+                    showPreview(null, null);
+                }
+            }
+
+            function updateUI() {
+                renderHand(); 
+                renderOpponentHand(); 
+                renderRowGrid('player-defense-row', gameState.playerDefense, 'player-defense'); 
+                renderRowGrid('player-attack-row', gameState.playerAttack, 'player-attack'); 
+                renderRowGrid('opp-defense-row', gameState.oppDefense, 'opp_def'); 
+                renderRowGrid('opp-attack-row', gameState.oppAttack, 'opp_atk');
+                
+                const cpDisp = document.getElementById('cp-display'); if(cpDisp) cpDisp.innerText = formatCP(gameState.currentCP);
+                const oppCpDisp = document.getElementById('opp-cp-display'); if(oppCpDisp) oppCpDisp.innerText = formatCP(gameState.aiCP);
+
+                calculateScore(); 
+                const plyScore = document.getElementById('player-score'); if(plyScore) plyScore.innerText = formatScore(gameState.playerScore);
+                const oppScore = document.getElementById('opp-score'); if(oppScore) oppScore.innerText = formatScore(gameState.opponentScore);
+                
+                const rdDisp = document.getElementById('round-display'); if(rdDisp) rdDisp.innerText = "ROUND " + gameState.round + " / " + gameState.maxRounds;
+
+                const endBtn = document.getElementById('end-turn-btn'); 
+                if(endBtn) {
+                    endBtn.disabled = gameState.isProcessing;
+                    if (gameState.isProcessing) {
+                        endBtn.style.opacity = '0.5';
+                        endBtn.style.cursor = 'not-allowed';
+                    } else {
+                        endBtn.style.opacity = '1';
+                        endBtn.style.cursor = 'pointer';
+                    }
+                }
+
+                const pDeckWrap = document.getElementById('ply-deck-wrap');
+                if (pDeckWrap) {
+                    let pCounter = document.getElementById('player-deck-counter');
+                    if (!pCounter) {
+                        pCounter = document.createElement('div');
+                        pCounter.id = 'player-deck-counter';
+                        pCounter.className = 'deck-count-bubble';
+                        pDeckWrap.appendChild(pCounter);
+                    }
+                    pCounter.innerText = gameState.playerDrawPile.length;
+                }
+
+                const oDeckWrap = document.getElementById('opp-deck-wrap');
+                if (oDeckWrap) {
+                    let oCounter = document.getElementById('opp-deck-counter');
+                    if (!oCounter) {
+                        oCounter = document.createElement('div');
+                        oCounter.id = 'opp-deck-counter';
+                        oCounter.className = 'deck-count-bubble';
+                        oDeckWrap.appendChild(oCounter);
+                    }
+                    oCounter.innerText = gameState.oppDrawPile.length;
+                }
+
+                const centerBtn = document.getElementById('eliminate-btn');
+                if (gameState.selectedCardIndex > -1 && centerBtn) { 
+                    const selDef = getCardDef(gameState.playerHand[gameState.selectedCardIndex]); 
+                    
+                    if (selDef) {
+                        if (selDef.cardType === "Spell" && !selDef.needsTarget) {
+                            centerBtn.innerText = "CAST SPELL";
+                            centerBtn.style.background = "#9c88ff";
+                            centerBtn.style.color = "#fff";
+                            centerBtn.onclick = () => castGlobalSpell();
+                        } 
+                        else if (selDef.cardType === "Unit" && selDef.rarity === "Mythical") {
+                            centerBtn.innerText = "DEPLOY BOSS";
+                            centerBtn.style.background = "#fbc531";
+                            centerBtn.style.color = "#000";
+                            centerBtn.onclick = () => { 
+                                ZumbiAudio.playSFX(ZumbiAudio.sfxBtn);
+                                let targetRowName = selDef.role === 'Defensive' ? 'player-defense' : 'player-attack'; 
+                                if (selDef.role === 'Neutral') targetRowName = 'player-attack'; 
+                                playCard(gameState.selectedCardIndex, targetRowName, 3); 
+                            };
+                        } 
+                        else { resetCenterBtn(centerBtn); }
+                    } else { resetCenterBtn(centerBtn); }
+                } else { resetCenterBtn(centerBtn); }
+                
+                restorePreview();
+            }
+
+            function renderRowGrid(elId, arr, type) {
+                const container = document.getElementById(elId); if(!container) return; container.innerHTML = '';
+                for (let i = 0; i < 7; i++) {
+                    const unit = arr[i]; const slotWrapper = document.createElement('div'); slotWrapper.className = 'grid-slot';
+                    if (i === 3) slotWrapper.style.border = "1px dashed rgba(212, 175, 55, 0.3)";
+                    else slotWrapper.style.border = "none";
+                    
+                    if (unit) {
+                        const card = getCardDef(unit.id); const animClass = unit.anim ? ' ' + unit.anim : ''; const cardDiv = document.createElement('div');
+                        
+                        let glowClass = 'prev-glow-standard'; 
+                        if (card && unit.abilityActive && (!unit.isDead || unit.isMeltingDown)) {
+                            if (card.rarity === 'Mythical') { glowClass = 'prev-glow-mythical'; } else if (card.rarity === 'Legendary') { glowClass = 'prev-glow-legendary'; } else if (card.rarity === 'Common') { glowClass = 'prev-glow-common'; }
+                        }
+                        const greyClass = (!unit.abilityActive || (unit.isDead && !unit.isMeltingDown)) ? ' is-greyed-out' : '';
+                        
+                        let holoClass = ''; 
+                        if(card && card.rarity === 'Mythical') holoClass = ' holo-foil-mythic';
+
+                        cardDiv.className = 'card-slot ' + glowClass + animClass + greyClass + holoClass; 
+                        cardDiv.id = 'unit-' + unit.uid; 
+                        if(card) cardDiv.style.backgroundImage = `url('${card.image}')`;
+                        
+                        let attachHTML = ''; 
+                        if (unit.attachments && unit.attachments.length > 0) { 
+                            const equippedItemDef = getCardDef(unit.attachments[0]);
+                            if (equippedItemDef) { 
+                                const iconUrl = equippedItemDef.icon || equippedItemDef.image;
+                                attachHTML = `<div class="card-perk-badge" style="background-image: url('${iconUrl}');" title="Equipped: ${equippedItemDef.name}"></div>`; 
+                            }
+                        }
+
+                        // 🔥 INTEGRATION: Render Visual Armor Stack & Buff Icons 🔥
+                        let slimeArmorHTML = '';
+                        let armorStackHTML = '';
+                        let atkBuffHTML = '';
+                        let displayBlueArmor = 0;
+
+                        if (unit.effects && unit.effects.tempArmor > 0) {
+                            displayBlueArmor += parseInt(unit.effects.tempArmor);
+                        }
+
+                        if (card && card.baseArmor > 0) {
+                            if (card.family === 'Slime') {
+                                slimeArmorHTML = `<div class="icon-slime-armor" title="Inherent aqua-armor protects ${card.baseArmor} damage."></div>`;
+                            } else {
+                                displayBlueArmor += parseInt(card.baseArmor);
+                            }
+                        }
+
+                        if (displayBlueArmor > 0) {
+                            armorStackHTML = `
+                                <div class="icon-armor-stack" title="Armor +${displayBlueArmor}">
+                                    <span class="stack-text">+${displayBlueArmor}</span>
+                                </div>`;
+                        }
+
+                        // Attack Buff Icon Logic
+                        if (unit.effects && unit.effects.atkBuff > 0) {
+                            if (card && card.family === 'Gutter') {
+                                atkBuffHTML = `
+                                    <div class="icon-gutter-attack-buff" title="Gutter Attack Buff +${unit.effects.atkBuff}">
+                                        <span class="stack-text">+${unit.effects.atkBuff}</span>
+                                    </div>`;
+                            } else {
+                                atkBuffHTML = `
+                                    <div class="icon-attack-buff" title="Attack Buff +${unit.effects.atkBuff}">
+                                        <span class="stack-text">+${unit.effects.atkBuff}</span>
+                                    </div>`;
+                            }
+                        }
+
+                        if (!unit.isDead && card) {
+                            cardDiv.onmouseenter = () => showPreview(card, unit); 
+                            cardDiv.onmouseleave = restorePreview;
+
+                            if (!type.startsWith('opp') && gameState.selectedCardIndex > -1) {
+                                const selDef = getCardDef(gameState.playerHand[gameState.selectedCardIndex]);
+                                if (selDef && selDef.cardType === "Item") { 
+                                    if (!unit.attachments || unit.attachments.length === 0) { cardDiv.classList.add('highlight-evolve'); cardDiv.onclick = (e) => { e.stopPropagation(); playItemOnUnit(unit); }; } 
+                                    else { cardDiv.style.cursor = "not-allowed"; }
+                                } else if (selDef && selDef.cardType === "Spell" && gameState.targetingMode && gameState.targetType === 'ally') { 
+                                    cardDiv.classList.add('highlight-evolve'); cardDiv.onclick = (e) => { e.stopPropagation(); resolveCombat(unit, type); }; 
+                                } else if (selDef && selDef.cardType === "Unit" && selDef.stage > 1) { 
+                                    if (selDef.family === card.family && selDef.stage === card.stage + 1) {
+                                        cardDiv.classList.add('highlight-evolve'); cardDiv.onclick = (e) => { e.stopPropagation(); playCard(gameState.selectedCardIndex, type, i); }; 
+                                    } else { cardDiv.style.cursor = "not-allowed"; }
+                                } else {
+                                    cardDiv.onclick = (e) => { e.stopPropagation(); ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); gameState.lockedPreview = { def: card, unit: unit }; updateUI(); };
+                                }
+                            } else if (type.startsWith('opp') && gameState.targetingMode && (gameState.targetType === 'enemy' || gameState.targetType === 'enemy_slot')) { 
+                                const selDef = getCardDef(gameState.playerHand[gameState.selectedCardIndex]);
+                                if (selDef && selDef.cardType === 'Spell' && unit.effects && unit.effects.spellImmune) {} 
+                                else { 
+                                    cardDiv.classList.add('targetable'); 
+                                    cardDiv.onclick = (e) => { 
+                                        e.stopPropagation(); 
+                                        if (selDef && selDef.cardType === 'Spell') { castTargetedSpell(unit, type, i); } else { resolveCombat(unit, type); }
+                                    }; 
+                                }
+                            } else if (!type.startsWith('opp') && gameState.eliminateMode) {
+                                cardDiv.classList.add('card-to-delete'); 
+                                cardDiv.onclick = (e) => { e.stopPropagation(); killUnit(unit); gameState.eliminatedThisRound = true; gameState.eliminateMode = false; updateUI(); };
+                            } else {
+                                cardDiv.onclick = (e) => { e.stopPropagation(); ZumbiAudio.playSFX(ZumbiAudio.sfxBtn); gameState.lockedPreview = { def: card, unit: unit }; updateUI(); };
+                            }
+                        }
+                        
+                        const baseHp = card ? (parseInt(card.points) || 10) : 10; 
+                        const hpRatio = (unit.hp / baseHp) * 100;
+                        const barWidth = Math.min(100, hpRatio);
+                        const barColorClass = getHpClass(unit.hp, baseHp);
+
+                        cardDiv.innerHTML = `${attachHTML}
+                        ${slimeArmorHTML}
+                        ${armorStackHTML}
+                        ${atkBuffHTML}
+                        <div class="hp-bar-container"><div class="hp-bar-fill ${barColorClass}" style="width:${barWidth}%;"></div></div>`;
+                        
+                        slotWrapper.appendChild(cardDiv);
+                    } else {
+                        const emptyDiv = document.createElement('div'); emptyDiv.className = 'empty-slot'; emptyDiv.style.width = '100%'; emptyDiv.style.height = '100%';
+                        if (!type.startsWith('opp') && gameState.selectedCardIndex > -1 && !gameState.targetingMode) {
+                            const selDef = getCardDef(gameState.playerHand[gameState.selectedCardIndex]);
+                            if (selDef && selDef.cardType === "Unit") {
+                                if (selDef.rarity === 'Mythical') { 
+                                    if (i === 3) { emptyDiv.classList.add('highlight-slot'); emptyDiv.style.borderColor = "#fbc531"; emptyDiv.onclick = (e) => { e.stopPropagation(); playCard(gameState.selectedCardIndex, type, i); }; } 
+                                } else { 
+                                    emptyDiv.classList.add('highlight-slot'); emptyDiv.onclick = (e) => { e.stopPropagation(); playCard(gameState.selectedCardIndex, type, i); }; 
+                                }
+                            }
+                        } else if (type.startsWith('opp') && gameState.targetingMode && gameState.targetType === 'enemy_slot') {
+                            emptyDiv.classList.add('highlight-slot');
+                            emptyDiv.style.borderColor = "#ff003c";
+                            emptyDiv.style.backgroundColor = "rgba(255,0,60,0.15)";
+                            emptyDiv.onclick = (e) => {
+                                e.stopPropagation();
+                                castTargetedSpell(null, type, i);
+                            };
+                        }
+                        slotWrapper.appendChild(emptyDiv);
+                    }
+                    container.appendChild(slotWrapper);
+                }
+            }
+
+            function renderHand() {
+                const container = document.getElementById('player-hand'); if(!container) return; container.innerHTML = '';
+                gameState.playerHand.forEach((id, idx) => {
+                    const card = getCardDef(id); if(!card) return; const div = document.createElement('div');
+                    
+                    let holoClass = ''; 
+                    if(card.rarity === 'Mythical') holoClass = ' holo-foil-mythic';
+
+                    div.className = 'hand-card ' + holoClass + ' ' + (gameState.selectedCardIndex===idx ? 'card-selected':''); 
+                    div.style.backgroundImage = `url('${card.image}')`;
+                    
+                    div.onclick = (e) => { 
+                        e.stopPropagation(); 
+                        ZumbiAudio.playSFX(ZumbiAudio.sfxBtn);
+                        if(gameState.targetingMode && gameState.pendingAttackerUID) { showCustomAlert("You must resolve your attack against an enemy before playing another card!"); return; }
+                        
+                        gameState.selectedCardIndex = (gameState.selectedCardIndex === idx) ? -1 : idx; 
+                        gameState.targetingMode = false; 
+                        gameState.targetType = null; 
+                        
+                        if (gameState.selectedCardIndex > -1) {
+                            const cDef = getCardDef(id);
+                            gameState.lockedPreview = { def: cDef, unit: null };
+
+                            if (cDef.cardType === 'Spell' && cDef.needsTarget) { 
+                                gameState.targetingMode = true; 
+                                gameState.targetType = cDef.needsTarget; 
+                            } else if (cDef.cardType === 'Item') { 
+                                gameState.targetingMode = true; 
+                                gameState.targetType = 'ally'; 
+                            }
+                        } else {
+                            gameState.lockedPreview = null;
+                        }
+                        updateUI(); 
+                    };
+
+                    let hpBubble = '';
+                    if (card.cardType === 'Unit') { hpBubble = `<div class="card-hp-badge">${card.points}</div>`; }
+                    
+                    div.onmouseenter = () => showPreview(card, null); 
+                    div.onmouseleave = restorePreview;
+
+                    let cCost = card.cost;
+                    let displayCost = (cCost === undefined || cCost === null || cCost === '' || String(cCost).toLowerCase() === 'undefined') ? '-' : cCost;
+
+                    div.innerHTML = `<div class="card-cost-badge">${displayCost}</div>${hpBubble}`; 
+                    container.appendChild(div);
+                });
+            }
+            
+            function renderOpponentHand() {
+                const container = document.getElementById('opponent-hand'); if(!container) return; container.innerHTML = '';
+                gameState.oppHand.forEach((id, i) => { 
+                    const div = document.createElement('div'); div.className = 'opponent-hand-card'; 
+                    container.appendChild(div); 
+                });
+            }
+            
+            function showPreview(cardDef, unit = null) {
+                const imgEl = document.getElementById('preview-image');
+                const overlayEl = document.getElementById('preview-hover-overlay');
+                const descBox = document.getElementById('preview-text-box');
+                const magnifier = document.getElementById('magnifier-glass');
+                const hpContainer = document.getElementById('sidebar-hp-container');
+                const hpFill = document.getElementById('sidebar-hp-fill');
+                const hpText = document.getElementById('sidebar-hp-text');
+                
+                if (!cardDef) {
+                    imgEl.style.backgroundImage = "none";
+                    magnifier.style.backgroundImage = "url('http://staging2.zumbigames.com/wp-content/uploads/2026/02/Zumbi-Card-Back-Cover.webp')";
+                    document.getElementById('preview-card-frame').className = '';
+                    descBox.innerHTML = "Hover over any card to see details. Click a card to lock it.";
+                    overlayEl.style.opacity = "0";
+                    if(hpContainer) hpContainer.style.display = "none";
+                    return;
+                }
+
+                imgEl.style.backgroundImage = `url('${cardDef.image}')`;
+                magnifier.style.backgroundImage = `url('${cardDef.image}')`;
+                
+                let frameClass = '';
+                if (cardDef.rarity === 'Mythical') { frameClass = 'sb-glow-Mythical'; }
+                else if (cardDef.rarity === 'Legendary') { frameClass = 'sb-glow-Legendary'; }
+                else if (cardDef.rarity === 'Epic') { frameClass = 'sb-glow-Epic'; }
+                else if (cardDef.rarity === 'Common') { frameClass = 'sb-glow-Common'; }
+                else if (cardDef.rarity === 'Standard') { frameClass = 'sb-glow-Standard'; }
+                document.getElementById('preview-card-frame').className = frameClass;
+                
+                document.getElementById('ov-name').innerText = cardDef.name;
+                
+                const roleEl = document.getElementById('ov-role');
+                roleEl.innerText = cardDef.role || "Neutral";
+                if (cardDef.role === 'Offensive') roleEl.style.color = '#ff003c';
+                else if (cardDef.role === 'Defensive') roleEl.style.color = '#00a8ff';
+                else roleEl.style.color = '#ffffff';
+
+                document.getElementById('ov-trait').innerText = cardDef.trait && cardDef.trait !== "None" ? "Trait: " + cardDef.trait : "";
+                document.getElementById('ov-desc').innerText = cardDef.desc || "";
+
+                let descText = "";
+                
+                if (unit) {
+                    const baseHp = parseInt(cardDef.points) || 10; 
+                    const barWidth = Math.min(100, (unit.hp / baseHp) * 100);
+                    const barColorClass = getHpClass(unit.hp, baseHp);
+                    
+                    if(hpContainer) {
+                        hpContainer.style.display = "block";
+                        hpFill.style.width = barWidth + "%";
+                        hpFill.className = "hp-bar-fill " + barColorClass;
+                        hpText.innerText = `${unit.hp} / ${unit.maxHp}`;
+                    }
+
+                    if (Array.isArray(unit.attachments) && unit.attachments.length > 0) {
+                        descText += "<span style='color:#ff9f43; font-family: \"Impact\", sans-serif; font-weight:bold; letter-spacing:1px; font-size:12px;'>=== EQUIPPED PERK ===</span>";
+                        unit.attachments.forEach(itemId => {
+                            const itemDef = getCardDef(itemId);
+                            if (itemDef) { descText += `<br><span style='color:#00ff00; font-family: \"Impact\", sans-serif; font-weight:bold;'>[${itemDef.name}]</span><br><span>${itemDef.desc}</span><br>`; }
+                        });
+                    }
+                    
+                    // 🔥 INTEGRATION: Dynamic Sidebar Buff display
+                    let effectText = "<br><span style='color:#f1c40f; font-family: \"Impact\", sans-serif; font-weight:bold; letter-spacing:1px; font-size:12px;'>=== ACTIVE STATUS ===</span>";
+                    let hasEffects = false;
+
+                    if (cardDef.baseArmor > 0) {
+                        let armorLabel = cardDef.family === 'Slime' ? 'Slime Armor' : 'Base Armor';
+                        let armorColor = cardDef.family === 'Slime' ? '#39ff14' : '#00a8ff';
+                        effectText += `<br><span style='color:${armorColor}; font-weight:bold;'>• ${armorLabel}: Reduces DMG by ${cardDef.baseArmor}</span>`;
+                        hasEffects = true;
+                    }
+
+                    if (unit.effects) {
+                        if (unit.effects.tempArmor) { effectText += `<br><span style='color:#00a8ff; font-weight:bold;'>• Aura Armor: Reduces DMG by ${unit.effects.tempArmor}</span>`; hasEffects = true; }
+                        if (unit.effects.atkBuff) { effectText += `<br><span style='color:#ff003c; font-weight:bold;'>• Attack Buff: +${unit.effects.atkBuff} DMG</span>`; hasEffects = true; }
+                        if (unit.effects.regen) { effectText += `<br><span style='color:#39ff14; font-weight:bold;'>• Regeneration: Active</span>`; hasEffects = true; }
+                        if (unit.effects.radiation) { effectText += `<br><span style='color:#ff00bc; font-weight:bold;'>• Irradiated: Takes ${unit.effects.radiation} DMG/turn</span>`; hasEffects = true; }
+                        if (unit.effects.staticStout) { effectText += `<br><span style='color:#f1c40f; font-weight:bold;'>• Spiked: Deals ${unit.effects.staticStout} recoil DMG</span>`; hasEffects = true; }
+                        if (unit.effects.pierce) { effectText += `<br><span style='color:#ff003c; font-weight:bold;'>• Piercing: Ignores Enemy Armor</span>`; hasEffects = true; }
+                        if (unit.effects.spellImmune) { effectText += `<br><span style='color:#9c88ff; font-weight:bold;'>• Spell Immune: Cannot be targeted</span>`; hasEffects = true; }
+                    }
+                    
+                    if (hasEffects) {
+                        descText += effectText;
+                    } else if (descText === "") {
+                        descText = "No active items or status effects.";
+                    }
+
+                } else {
+                    if(hpContainer) hpContainer.style.display = "none";
+                    descText = "Card not in play. No active status.";
+                }
+                
+                descBox.innerHTML = descText;
+            }
+
+            document.getElementById('player-deck').onclick = () => { if (gameState.started && !gameState.isProcessing) { drawCardAnim(); } };
+
+            if (sessionStorage.getItem('zumbi_quick_restart') === 'true') {
+                sessionStorage.removeItem('zumbi_quick_restart');
+                document.getElementById('dice-overlay').style.display = 'flex';
+            } else if (localStorage.getItem('zumbi_lab_config')) {
+                document.getElementById('dice-overlay').style.display = 'flex';
+            } else {
+                document.getElementById('dice-overlay').style.display = 'flex';
+            }
+        }
+    }); 
+    </script>
+    <?php
+    return ob_get_clean();
+}
+add_shortcode('zumbi_test_lab', 'zumbi_test_lab_html_unified_v7_1');
